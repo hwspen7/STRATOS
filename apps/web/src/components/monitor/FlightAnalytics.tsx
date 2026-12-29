@@ -80,7 +80,7 @@ export function FlightAnalytics({status,connected}:{status:ServerStatus;connecte
  const situation=picture(status,connected);const native=status.simulator.advisoryEvents??[];
  if(driven || paused) return <section className="xmc-pro-suite"><h2>{driven?'External flight path':'Simulator paused'}</h2>
  <p>Flight advisories suspended. {driven?'Open Flight Reconstruction after sync to review commanded and observed positions. Derived simulator channels may be frozen.':''}</p></section>;
- return <section className="xmc-pro-suite"><header className="xmc-pro-heading"><div><span>FLIGHT ANALYTICS / OBSERVATION WORKBENCH</span><h2>Flight situation & advanced analytics</h2><p>Core data requires ground contact, AGL, IAS, vertical speed, bank, altitude and ground speed. Advisories are simulation review cues.</p></div><span className={`xmc-condition ${situation.condition.toLowerCase()}`}>{situation.condition}</span></header>
+ return <section className="xmc-pro-suite"><header className="xmc-pro-heading"><div><h2>Live analytics</h2></div><span className={`xmc-condition ${situation.condition.toLowerCase()}`}>{situation.condition}</span></header>
  <div className="xmc-pro-kpis">{[['FLIGHT PHASE',situation.phase],['CORE CHANNELS',situation.quality],['SOURCE',status.simulator.transport??'UDP'],['ADVISORY COUNT',String(situation.evidence.length)],['SAMPLES',String(points.length)]].map(([k,v])=><div key={k}><small>{k}</small><strong>{v}</strong></div>)}</div>
  {live&&<div className="xmc-pro-kpis">{[
    ['ENERGY HEIGHT · FT',value(power)],['WIND FROM · °T',value(t.windFromTrueDegrees)],

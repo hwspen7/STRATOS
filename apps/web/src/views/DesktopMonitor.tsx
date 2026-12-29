@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Compass, Gauge, Radio, Smartphone, Waves, ArrowUpRight, Database, ShieldCheck } from 'lucide-react';
+import { Activity, Compass, Gauge, Radio, Smartphone, Waves, ArrowUpRight, Database, ShieldCheck } from 'lucide-react';
 import type { ServerStatus } from '@xplane/shared';
 import { FlightDisplay } from '../components/monitor/FlightDisplay';
 import { AttitudeModel3D } from '../components/monitor/AttitudeModel3D';
@@ -43,9 +43,9 @@ export function DesktopMonitor({status,connected,onMobile}:Props){
   <main className="monitor-main">
     <div className="monitor-kpis">{summary.map(({label,value,unit,Icon})=><article key={label} className="monitor-kpi"><div><span>{label}</span><Icon size={17}/></div><strong>{value}</strong><small>{unit}</small></article>)}</div>
     <FlightAssessment status={status} live={live} history={history}/>
-    <div className="monitor-section-header"><div><span className="overline">AIRCRAFT POSITION / ORIENTATION</span><h2>Flight instruments <span>/ live aircraft response</span></h2></div><span>ACTUAL X-PLANE VALUES · NOT PHONE TILT</span></div>
+    <div className="monitor-section-header"><h2>Flight instruments</h2></div>
     <div className="primary-monitor-grid"><div className="pfd-card"><FlightDisplay telemetry={t} live={live}/></div><AttitudeModel3D telemetry={t} live={live}/></div>
-    <div className="monitor-section-header"><div><span className="overline">LIVE RECORDER / FIVE-MINUTE MEMORY</span><h2>Flight dynamics <span>/ interactive trends</span></h2><p className="monitor-section-caption">Change time window, toggle individual signals, or point at the plot for exact historical readback. Lines are broken at missing samples.</p></div><span><BarChart3 size={16}/> LIVE SAMPLE WINDOW</span></div>
+    <div className="monitor-section-header"><h2>Flight dynamics</h2></div>
     <div className="monitor-charts">
       <HistoryChart title="Air data · IAS / TAS / GS" subtitle="Indicated, true and ground speed; wind/air-density differences are not inferred" unit="KT" history={history} series={chart(['ias','IAS',BLUE],['tas','TRUE AIRSPEED',GREEN],['gs','GROUND SPEED',GOLD])}/>
       <HistoryChart title="Vertical profile & selected altitude" subtitle="Aircraft altitude, commanded autopilot altitude and height above terrain" unit="FT" history={history} series={chart(['altitude','MSL ALTITUDE',BLUE],['selectedAltitude','SELECTED ALT',VIOLET],['agl','AGL',GREEN])}/>
@@ -62,11 +62,11 @@ export function DesktopMonitor({status,connected,onMobile}:Props){
       <HistoryChart title="Gear deployment channels" subtitle="Reported per-leg deployment fractions; not mechanical lock sensors" unit="%" history={history} percent series={chart(['gear0','GEAR 0',BLUE],['gear1','GEAR 1',GREEN],['gear2','GEAR 2',GOLD])}/>
       <GroundTrack history={history}/>
     </div>
-    <div className="monitor-section-header"><div><span className="overline">ENGINE MONITORING</span><h2>Propulsion and systems <span>/ live channels</span></h2></div><span>PER-AIRCRAFT AVAILABILITY</span></div>
+    <div className="monitor-section-header"><h2>Propulsion & systems</h2></div>
     <EngineSystems t={t} live={live}/>
-    <div className="monitor-section-header"><div><span className="overline">TELEMETRY DIAGNOSTICS</span><h2>Detailed parameters <span>/ connection quality</span></h2></div><span>UNSUPPORTED CHANNELS SHOW ---</span></div>
+    <div className="monitor-section-header"><h2>Telemetry & connection</h2></div>
     <div className="monitor-bottom-grid"><TelemetryGrid telemetry={t} live={live}/><SignalPanel status={status} connected={connected}/></div>
-    <footer className="monitor-footer"><span>XPLANE MOTION CONTROLLER · PASSIVE FLIGHT OBSERVATION</span><span>NOT A CERTIFIED FLIGHT INSTRUMENT · NOT FOR REAL FLIGHT</span></footer>
+    <footer className="monitor-footer"><span>XMC FlightOps</span><span>NOT A CERTIFIED FLIGHT INSTRUMENT · NOT FOR REAL FLIGHT</span></footer>
   </main>
  </div>;
 }

@@ -36,7 +36,7 @@ function EventWaterfall({events}:{events:{at:number;flag:number;event:string}[]}
 export function SystemTopology({status,connected}:{status:ServerStatus;connected:boolean}){
  const t=status.simulator.telemetry,live=connected&&status.simulator.reachable&&status.simulator.telemetryFresh,events=status.simulator.advisoryEvents??[];
  const mode=useMemo(()=>!live?'UNAVAILABLE':phaseLabel(t.nativeFlightPhase),[live,t.nativeFlightPhase]);
- return <section className="xmc-systems-suite"><header><span>AIRCRAFT SYSTEMS / READ-ONLY INDICATORS</span><h2>Subsystem health and event correlation</h2><p>Flight-phase aware review. An unavailable sensor is never interpreted as healthy.</p></header>
+ return <section className="xmc-systems-suite"><header><h2>Subsystems</h2></header>
  <div className="xmc-systems-status">{[['NATIVE FLIGHT PHASE',mode],['HANDLING RISK',number(live?t.nativeHandlingRisk:null,' / 100',0)],['PROPULSION RISK',number(live?t.nativePropulsionRisk:null,' / 100',0)],['SYSTEMS RISK',number(live?t.nativeSystemsRisk:null,' / 100',0)],['APPROACH RISK',number(live?t.nativeApproachRisk:null,' / 100',0)]].map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
  <div className="xmc-systems-grid"><Electrical t={t}/><Hydraulic t={t}/>
  <StatusGroup title="AUTOPILOT / NAVIGATION" caption="Pilot-selected guidance and simulator mode indicators, not a decoded mode annunciator" items={[["Selected heading",t.selectedHeadingDegrees,"°"],["Selected altitude",t.selectedAltitudeFeet," ft"],["Vertical-speed select",t.selectedVerticalSpeedFpm," fpm"],["FD mode code",t.flightDirectorMode,""],["Heading mode code",t.autopilotHeadingMode,""],["Nav deviation",t.navDeviationDots," dots"],["Glideslope deviation",t.glideslopeDeviationDots," dots"]]}/>

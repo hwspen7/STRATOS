@@ -106,9 +106,8 @@ export function SystemsHealth({ status, connected }: Props) {
     URL.revokeObjectURL(url);
   };
   return <section className="monitor-card systems-health-card">
-    <div className="card-heading"><div><span className="micro-label">C++ FLIGHT-LOOP ANALYSIS</span>
-      <h2>System state and flight advisories</h2><p className="chart-subtitle">Advisory thresholds only, not aircraft-specific certification limits</p>
-    </div><span className="tag-outline">READ ONLY</span></div>
+    <div className="card-heading"><div><h2>System health</h2><p className="chart-subtitle">Simulation advisory thresholds</p>
+    </div></div>
     <div className="systems-summary">
       <div className="systems-risk"><span>ADVISORY RISK</span><strong>{metric(risk)}</strong><small>0–100 / heuristic</small></div>
       <div><span>ACTIVE ADVISORIES</span><strong>{mask === null ? '---' : active.length}</strong><small>3 samples to assert; gear 30 / 5 to clear</small></div>

@@ -103,7 +103,7 @@ function VectorView({status,live}:{status:ServerStatus;live:boolean}) {
 export function SpatialMonitor({status,connected,history}:{status:ServerStatus;connected:boolean;history:HistoryPoint[]}) {
   const live=connected&&status.simulator.reachable&&status.simulator.telemetryFresh;
   return <section className="xsp-suite" aria-label="Three-dimensional simulator monitoring">
-    <div className="xsp-heading"><strong>SPATIAL FLIGHT MONITORING / 3D</strong><span>GEOMETRIC PROJECTIONS · SIMULATOR READBACK ONLY</span></div>
+    <div className="xsp-heading"><strong>Spatial monitoring</strong></div>
     <div className="xsp-grid"><AircraftView t={status.simulator.telemetry} live={live}/><TrackView history={history} live={live} aglFeet={status.simulator.telemetry.aglFeet}/><VectorView status={status} live={live}/></div>
   </section>;
 }

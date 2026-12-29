@@ -17,7 +17,7 @@ const enabled = (v: number | null | undefined) => !okay(v) ? 'UNKNOWN' : v > 0.5
 const visibleValue = (v: number | null | undefined, live: boolean) => live && okay(v) ? v : null;
 
 function Section({ title, sub, className = '', children }: { title: string; sub?: string; className?: string; children: ReactNode }) {
-  return <section className={`xpd-card ${className}`}><div className="xpd-title"><strong>{title}</strong>{sub && <small>{sub}</small>}</div>{children}</section>;
+  return <section className={`xpd-card ${className}`}><div className="xpd-title" title={sub}><strong>{title}</strong>{sub && className === 'xpd-chart' && <small>{sub}</small>}</div>{children}</section>;
 }
 function Metric({ label, value, unit, className = '' }: { label: string; value: string; unit?: string; className?: string }) {
   return <div className={`xpd-metric ${className}`}><small>{label}</small><div><strong>{value}</strong>{unit && <em>{unit}</em>}</div></div>;
@@ -60,12 +60,12 @@ function Mobile({ status, connected }: { status: ServerStatus; connected: boolea
 function Systems({t,live}:{t:FlightTelemetry;live:boolean}) {
   const get=(v:number|null|undefined)=>visibleValue(v,live);
   return <div className="xpd-system-grid">
-    <Section title="ELECTRICAL" sub="SOURCE INDICATION"><div className="xpd-sources"><div><span>GEN 1</span><b>{enabled(get(t.generatorLeftOn))}</b></div><div><span>BATTERY</span><b>{read(get(t.batteryVolts))} V</b></div><div><span>GEN 2</span><b>{enabled(get(t.generatorRightOn))}</b></div></div><Line label="BUS VOLTAGE" value={read(get(t.electricalBusVolts),1)} unit="V"/><p className="xpd-disclaimer">Source indications, not verified wiring topology</p></Section>
-    <Section title="HYDRAULICS" sub="RAW PRESSURES"><div className="xpd-system-big"><Metric label="CHANNEL 1" value={read(get(t.hydraulicPressure1Raw),1)}/><Metric label="CHANNEL 2" value={read(get(t.hydraulicPressure2Raw),1)}/></div><Gauge label="FLUID QUANTITY 1" value={okay(get(t.hydraulicFluid1Ratio))?get(t.hydraulicFluid1Ratio)!*100:null}/><p className="xpd-disclaimer">Pressure units depend on aircraft DataRef</p></Section>
-    <Section title="FLIGHT CONTROLS" sub="COMMAND / SURFACE"><Gauge label="FLAP LEVER" value={okay(get(t.flapHandleRatio))?get(t.flapHandleRatio)!*100:null} accent={C.cyan}/><Gauge label="FLAP SURFACE" value={okay(get(t.flapDeployRatio))?get(t.flapDeployRatio)!*100:null}/><div className="xpd-system-big"><Metric label="SPOILERS" value={read(okay(get(t.speedbrakeRatio))?get(t.speedbrakeRatio)!*100:null)} unit="%"/><Metric label="TRIM" value={read(okay(get(t.elevatorTrimRatio))?get(t.elevatorTrimRatio)!*100:null)} unit="%"/></div></Section>
-    <Section title="AUTOPILOT / NAV" sub="SIMULATOR MODES"><div className="xpd-sources"><div><span>AP</span><b>{enabled(get(t.autopilotServosOn))}</b></div><div><span>FD</span><b>{read(get(t.flightDirectorMode))}</b></div><div><span>A/T</span><b>{enabled(get(t.autothrottleOn))}</b></div></div><Line label="SELECTED HDG" value={read(get(t.selectedHeadingDegrees))} unit="°"/><Line label="SELECTED ALT" value={read(get(t.selectedAltitudeFeet))} unit="FT"/><p className="xpd-disclaimer">Raw mode codes are not decoded FMA annunciations</p></Section>
-    <Section title="ENVIRONMENT" sub="PRESSURIZATION / ICE"><div className="xpd-system-big"><Metric label="CABIN ALT" value={read(get(t.cabinAltitudeFeet))} unit="FT"/><Metric label="DELTA P" value={read(get(t.cabinDifferentialPsi),1)} unit="PSI"/></div><Line label="CABIN RATE" value={read(get(t.cabinVerticalSpeedFpm))} unit="FPM"/><Line label="PITOT HEAT" value={enabled(get(t.pitotHeatOn))}/><Line label="WING ANTI-ICE" value={enabled(get(t.wingAntiIceOn))}/></Section>
-    <Section title="LANDING / BRAKES" sub="CONFIGURATION"><div className="xpd-sources"><div><span>GEAR 1</span><b>{read(okay(get(t.gearDeploy0Ratio))?get(t.gearDeploy0Ratio)!*100:null)}%</b></div><div><span>GEAR 2</span><b>{read(okay(get(t.gearDeploy1Ratio))?get(t.gearDeploy1Ratio)!*100:null)}%</b></div><div><span>GEAR 3</span><b>{read(okay(get(t.gearDeploy2Ratio))?get(t.gearDeploy2Ratio)!*100:null)}%</b></div></div><Line label="GEAR HANDLE" value={enabled(get(t.gearHandleDown))==='ON'?'DOWN':enabled(get(t.gearHandleDown))==='OFF'?'UP':'UNKNOWN'}/><Line label="WHEEL BRAKES" value={read(okay(get(t.wheelBrakeRatio))?get(t.wheelBrakeRatio)!*100:null)} unit="%"/><Line label="REVERSE" value={enabled(get(t.reverseActive))}/></Section>
+    <Section title="Electrical" sub="SOURCE INDICATION"><div className="xpd-sources"><div><span>GEN 1</span><b>{enabled(get(t.generatorLeftOn))}</b></div><div><span>BATTERY</span><b>{read(get(t.batteryVolts))} V</b></div><div><span>GEN 2</span><b>{enabled(get(t.generatorRightOn))}</b></div></div><Line label="BUS VOLTAGE" value={read(get(t.electricalBusVolts),1)} unit="V"/><p className="xpd-disclaimer">Source indications, not verified wiring topology</p></Section>
+    <Section title="Hydraulics" sub="RAW PRESSURES"><div className="xpd-system-big"><Metric label="CHANNEL 1" value={read(get(t.hydraulicPressure1Raw),1)}/><Metric label="CHANNEL 2" value={read(get(t.hydraulicPressure2Raw),1)}/></div><Gauge label="FLUID QUANTITY 1" value={okay(get(t.hydraulicFluid1Ratio))?get(t.hydraulicFluid1Ratio)!*100:null}/><p className="xpd-disclaimer">Pressure units depend on aircraft DataRef</p></Section>
+    <Section title="Flight controls" sub="COMMAND / SURFACE"><Gauge label="FLAP LEVER" value={okay(get(t.flapHandleRatio))?get(t.flapHandleRatio)!*100:null} accent={C.cyan}/><Gauge label="FLAP SURFACE" value={okay(get(t.flapDeployRatio))?get(t.flapDeployRatio)!*100:null}/><div className="xpd-system-big"><Metric label="SPOILERS" value={read(okay(get(t.speedbrakeRatio))?get(t.speedbrakeRatio)!*100:null)} unit="%"/><Metric label="TRIM" value={read(okay(get(t.elevatorTrimRatio))?get(t.elevatorTrimRatio)!*100:null)} unit="%"/></div></Section>
+    <Section title="Autopilot & navigation" sub="SIMULATOR MODES"><div className="xpd-sources"><div><span>AP</span><b>{enabled(get(t.autopilotServosOn))}</b></div><div><span>FD</span><b>{read(get(t.flightDirectorMode))}</b></div><div><span>A/T</span><b>{enabled(get(t.autothrottleOn))}</b></div></div><Line label="SELECTED HDG" value={read(get(t.selectedHeadingDegrees))} unit="°"/><Line label="SELECTED ALT" value={read(get(t.selectedAltitudeFeet))} unit="FT"/><p className="xpd-disclaimer">Raw mode codes are not decoded FMA annunciations</p></Section>
+    <Section title="Environment" sub="PRESSURIZATION / ICE"><div className="xpd-system-big"><Metric label="CABIN ALT" value={read(get(t.cabinAltitudeFeet))} unit="FT"/><Metric label="DELTA P" value={read(get(t.cabinDifferentialPsi),1)} unit="PSI"/></div><Line label="CABIN RATE" value={read(get(t.cabinVerticalSpeedFpm))} unit="FPM"/><Line label="PITOT HEAT" value={enabled(get(t.pitotHeatOn))}/><Line label="WING ANTI-ICE" value={enabled(get(t.wingAntiIceOn))}/></Section>
+    <Section title="Landing & brakes" sub="CONFIGURATION"><div className="xpd-sources"><div><span>GEAR 1</span><b>{read(okay(get(t.gearDeploy0Ratio))?get(t.gearDeploy0Ratio)!*100:null)}%</b></div><div><span>GEAR 2</span><b>{read(okay(get(t.gearDeploy1Ratio))?get(t.gearDeploy1Ratio)!*100:null)}%</b></div><div><span>GEAR 3</span><b>{read(okay(get(t.gearDeploy2Ratio))?get(t.gearDeploy2Ratio)!*100:null)}%</b></div></div><Line label="GEAR HANDLE" value={enabled(get(t.gearHandleDown))==='ON'?'DOWN':enabled(get(t.gearHandleDown))==='OFF'?'UP':'UNKNOWN'}/><Line label="WHEEL BRAKES" value={read(okay(get(t.wheelBrakeRatio))?get(t.wheelBrakeRatio)!*100:null)} unit="%"/><Line label="REVERSE" value={enabled(get(t.reverseActive))}/></Section>
   </div>;
 }
 
@@ -98,13 +98,13 @@ function Events({status,live}:{status:ServerStatus;live:boolean}) {
   const lastByFlag=new Map<number,(typeof events)[number]>();
   for(const e of events) lastByFlag.set(e.flag,e);
   const active=new Set([...lastByFlag.values()].filter(e=>e.event==='raised').map(e=>e.flag));
-  return <Section title="EVENT TIMELINE" sub="NATIVE ADVISORY CHANGES"><div className="xpd-event-tracks">
+  return <Section title="Event timeline" sub="NATIVE ADVISORY CHANGES"><div className="xpd-event-tracks">
     {['RAISED','CLEARED','ACTIVE'].map((label,row)=><div className="xpd-event-row" key={label}><span>{label}</span><div className="xpd-event-lane">{events.filter(e=>row===0?e.event==='raised':row===1?e.event==='cleared':e.event==='raised'&&active.has(e.flag)).slice(-60).map(e=>{const pct=100-(end-e.at)/300000*100;return pct>=0&&pct<=100?<i key={`${e.id}-${e.at}`} style={{left:`${pct}%`,background:row===1?C.green:row===2?C.amber:C.red}} title={`Flag ${e.flag} ${e.event}`}/>:null})}</div></div>)}
   </div><p className="xpd-disclaimer">Last 5 minutes · no inferred events · {events.length} received</p></Section>;
 }
 function Symmetry({history}:{history:HistoryPoint[]}) {
   const pts=history.filter(p=>okay(p.n1L)&&okay(p.n1R)).slice(-240);
-  return <Section title="ENGINE SYMMETRY" sub="N1 LEFT × RIGHT"><svg viewBox="0 0 190 160" className="xpd-symplot" role="img" aria-label="Actual left and right engine N1 scatter plot">
+  return <Section title="Engine symmetry" sub="N1 LEFT × RIGHT"><svg viewBox="0 0 190 160" className="xpd-symplot" role="img" aria-label="Actual left and right engine N1 scatter plot">
     {[0,25,50,75,100].map(n=><g key={n}><line x1={24+n*1.36} y1="13" x2={24+n*1.36} y2="149" stroke="#1a3c50"/><line x1="24" x2="160" y1={149-n*1.36} y2={149-n*1.36} stroke="#1a3c50"/></g>)}
     <path d="M24 149L160 13" stroke={C.green} strokeDasharray="4 4"/><path d="M37.6 149L160 26.6 M24 135.4L146.4 13" stroke={C.amber} strokeDasharray="3 6" opacity=".6"/>
     {pts.map((p,i)=><circle key={i} cx={24+p.n1L!*1.36} cy={149-p.n1R!*1.36} r="2" fill={C.cyan} opacity=".7"/>)}
@@ -114,33 +114,32 @@ function Symmetry({history}:{history:HistoryPoint[]}) {
 }
 function Risk({t,live}:{t:FlightTelemetry;live:boolean}){
   const rows:[string,number|null,string][]=[['HANDLING',visibleValue(t.nativeHandlingRisk??null,live),C.cyan],['PROPULSION',visibleValue(t.nativePropulsionRisk??null,live),C.green],['SYSTEMS',visibleValue(t.nativeSystemsRisk??null,live),C.amber],['APPROACH',visibleValue(t.nativeApproachRisk??null,live),C.violet],['TOTAL',visibleValue(t.nativeRiskScore,live),C.red]];
-  return <Section title="ADVISORY INDICES" sub="WEIGHTED RULES / SIMULATION ONLY"><div className="xpd-risks">{rows.map(([label,v,color])=><div key={label}><span>{label}</span><strong>{read(v)}{okay(v)?'/100':''}</strong><div><i style={{width:`${okay(v)?Math.min(100,Math.max(0,v)):0}%`,background:color}}/></div></div>)}</div></Section>;
+  return <Section title="Advisory indices" sub="WEIGHTED RULES / SIMULATION ONLY"><div className="xpd-risks">{rows.map(([label,v,color])=><div key={label}><span>{label}</span><strong>{read(v)}{okay(v)?'/100':''}</strong><div><i style={{width:`${okay(v)?Math.min(100,Math.max(0,v)):0}%`,background:color}}/></div></div>)}</div></Section>;
 }
-export function ProfessionalDashboard({status,connected,onMobile}:{status:ServerStatus;connected:boolean;onMobile:()=>void}){
+export function ProfessionalDashboard({status,connected}:{status:ServerStatus;connected:boolean}){
   const history=useTelemetryHistory(status,connected);
   const [hoverAt,setHoverAt]=useState<number|null>(null);
   const [chartWindow,setChartWindow]=useState(300000);
   const sim=status.simulator,live=connected&&sim.reachable&&sim.telemetryFresh,t=sim.telemetry;
   const state=useMemo(()=>picture(status,connected),[status,connected]);
   const driven=['placing','tracking','busy'].includes(sim.livePlugin?.state??'');
-  return <main className="xpd-dashboard">
-    <div className="xpd-section-bar"><strong>FLIGHT OPERATIONS OVERVIEW</strong><span>SIMULATOR READBACK · NOT CERTIFIED FOR FLIGHT</span><div><button type="button" onClick={onMobile}>OPEN MOBILE VIEW</button></div></div>
-    {driven&&<p role="status">External path control active. Airspeed and other derived values may be frozen. Use Real-World Flight Ops for the current target.</p>}
+  return <main className="xpd-dashboard xmc-overview" aria-label="Flight overview">
+    {driven&&<p role="status">External path control active · derived values may be frozen.</p>}
     <div className="xpd-status-strip">
-      <div className="xpd-phase"><small>FLIGHT PHASE</small><strong>{state.phase}</strong><span>SIMULATOR PHASE ESTIMATE</span></div>
+      <div className="xpd-phase"><small>Flight phase</small><strong title="Simulator phase estimate">{state.phase}</strong></div>
       {[['IAS',read(visibleValue(t.indicatedAirspeedKnots,live)),'KT'],['BARO ALT',read(visibleValue(t.altitudeFeet,live)),'FT'],['VERTICAL SPEED',signed(visibleValue(t.verticalSpeedFpm,live),0),'FPM'],['HEADING',read(visibleValue(t.headingDegrees,live)),'°'],['GROUND SPEED',read(visibleValue(t.groundSpeedKnots,live)),'KT'],['MACH',read(visibleValue(t.machNumber,live),2),''],['G LOAD',read(visibleValue(t.normalLoadG,live),2),'G']].map(([label,value,unit])=><div key={label}><Metric label={label} value={value} unit={unit}/></div>)}
-      <div className={`xpd-condition xpd-condition-${state.condition.toLowerCase()}`}><small>{state.quality} TELEMETRY</small><strong>{state.condition}</strong><span>{state.evidence.length} ACTIVE ADVISORIES</span></div>
+      <div className={`xpd-condition xpd-condition-${state.condition.toLowerCase()}`}><small>{state.quality} telemetry</small><strong>{state.condition}</strong><span>{state.evidence.length} advisories</span></div>
     </div>
     <div className="xpd-primary">
-      <Section title="PRIMARY FLIGHT INSTRUMENT" sub="SIMULATOR ATTITUDE" className="xpd-pfd-panel"><Horizon t={t} live={live}/></Section>
-      <Section title="GROUND TRACK / POSITION" sub="SIMULATOR COORDINATES" className="xpd-track-panel"><AviationChart history={history} t={t} live={live}/></Section>
-      <Section title="ENGINE PARAMETERS" sub="DUAL CHANNEL READBACK" className="xpd-engines-panel"><Engine t={t} live={live}/></Section>
-      <Section title="FUEL / LOADING" sub="WEIGHT / FLOW" className="xpd-fuel-panel"><Metric label="TOTAL FUEL" value={read(visibleValue(t.fuelWeightKg,live))} unit="KG"/><Gauge label="FUEL MASS / GROSS MASS" value={okay(visibleValue(t.fuelWeightKg,live))&&okay(visibleValue(t.grossWeightKg,live))&&t.grossWeightKg!>0?t.fuelWeightKg!/t.grossWeightKg!*100:null} accent={C.cyan}/><Metric label="TOTAL MASS" value={read(visibleValue(t.grossWeightKg,live))} unit="KG"/><Line label="ENG 1 FLOW" value={read(okay(visibleValue(t.fuelFlowLeftKgS,live))?t.fuelFlowLeftKgS!*3600:null)} unit="KG/H"/><Line label="ENG 2 FLOW" value={read(okay(visibleValue(t.fuelFlowRightKgS,live))?t.fuelFlowRightKgS!*3600:null)} unit="KG/H"/><p className="xpd-disclaimer">Fuel distribution not inferred from total mass</p></Section>
-      <Section title="MOBILE CONTROLLER" sub="INPUT / NATIVE SYNC" className="xpd-mobile-panel"><Mobile status={status} connected={connected}/></Section>
+      <Section title="Primary flight display" sub="SIMULATOR ATTITUDE" className="xpd-pfd-panel"><Horizon t={t} live={live}/></Section>
+      <Section title="Navigation" sub="SIMULATOR COORDINATES" className="xpd-track-panel"><AviationChart history={history} t={t} live={live}/></Section>
+      <Section title="Engines" sub="DUAL CHANNEL READBACK" className="xpd-engines-panel"><Engine t={t} live={live}/></Section>
+      <Section title="Fuel & loading" sub="WEIGHT / FLOW" className="xpd-fuel-panel"><Metric label="TOTAL FUEL" value={read(visibleValue(t.fuelWeightKg,live))} unit="KG"/><Gauge label="FUEL MASS / GROSS MASS" value={okay(visibleValue(t.fuelWeightKg,live))&&okay(visibleValue(t.grossWeightKg,live))&&t.grossWeightKg!>0?t.fuelWeightKg!/t.grossWeightKg!*100:null} accent={C.cyan}/><Metric label="TOTAL MASS" value={read(visibleValue(t.grossWeightKg,live))} unit="KG"/><Line label="ENG 1 FLOW" value={read(okay(visibleValue(t.fuelFlowLeftKgS,live))?t.fuelFlowLeftKgS!*3600:null)} unit="KG/H"/><Line label="ENG 2 FLOW" value={read(okay(visibleValue(t.fuelFlowRightKgS,live))?t.fuelFlowRightKgS!*3600:null)} unit="KG/H"/><p className="xpd-disclaimer">Fuel distribution not inferred from total mass</p></Section>
+      <Section title="Mobile controller" sub="INPUT / NATIVE SYNC" className="xpd-mobile-panel"><Mobile status={status} connected={connected}/></Section>
     </div>
     <SpatialMonitor status={status} connected={connected} history={history}/>
     <Systems t={t} live={live}/>
-    <div className="xpd-chart-heading"><strong>FLIGHT DATA ANALYTICS</strong><span>LINKED POINTER / REAL TELEMETRY / NO SYNTHETIC SAMPLES</span><div>{[30000,120000,300000].map(ms=><button key={ms} className={chartWindow===ms?'active':''} onClick={()=>setChartWindow(ms)}>{ms===30000?'30 SEC':ms===120000?'2 MIN':'5 MIN'}</button>)}</div></div>
+    <div className="xpd-chart-heading"><strong>Flight data</strong><div>{[30000,120000,300000].map(ms=><button key={ms} className={chartWindow===ms?'active':''} onClick={()=>setChartWindow(ms)}>{ms===30000?'30 SEC':ms===120000?'2 MIN':'5 MIN'}</button>)}</div></div>
     <div className="xpd-charts">
       <MicroChart title="AIRSPEED ENVELOPE" history={history} series={[{key:'ias',label:'IAS',color:C.cyan},{key:'tas',label:'TAS',color:C.green}]} bounds={[{value:visibleValue(t.speedVsoKnots,live),label:'VSO',color:C.violet},{value:visibleValue(t.speedVsKnots,live),label:'VS',color:C.green},{value:visibleValue(t.speedVfeKnots,live),label:'VFE',color:C.amber},{value:visibleValue(t.speedVneKnots,live),label:'VNE',color:C.red}]} unit="KT" windowMs={chartWindow} hoverAt={hoverAt} setHoverAt={setHoverAt}/>
       <MicroChart title="ALTITUDE / SELECTED" history={history} series={[{key:'altitude',label:'MSL',color:C.cyan},{key:'selectedAltitude',label:'TARGET',color:C.amber}]} unit="FT" windowMs={chartWindow} hoverAt={hoverAt} setHoverAt={setHoverAt}/>
@@ -157,9 +156,9 @@ export function ProfessionalDashboard({status,connected,onMobile}:{status:Server
     </div>
     <div className="xpd-bottom">
       <Events status={status} live={live}/>
-      <Section title="ACTIVE ADVISORIES" sub="PHASE-AWARE / HEURISTIC"><div className="xpd-advisories">{state.evidence.length?state.evidence.slice(0,7).map((e,i)=><div key={`${e.name}-${i}`}><span className={`xpd-alert-dot xpd-${e.level.toLowerCase()}`}/><strong>{e.name}</strong><span>{e.observed}</span></div>):<p>{live?'NO ACTIVE ADVISORY CONDITIONS':'LIVE AIRCRAFT DATA REQUIRED'}</p>}</div></Section>
+      <Section title="Active advisories" sub="PHASE-AWARE / HEURISTIC"><div className="xpd-advisories">{state.evidence.length?state.evidence.slice(0,7).map((e,i)=><div key={`${e.name}-${i}`}><span className={`xpd-alert-dot xpd-${e.level.toLowerCase()}`}/><strong>{e.name}</strong><span>{e.observed}</span></div>):<p>{live?'NO ACTIVE ADVISORY CONDITIONS':'LIVE AIRCRAFT DATA REQUIRED'}</p>}</div></Section>
       <Symmetry history={history}/><Risk t={t} live={live}/>
     </div>
-    <footer className="xpd-footnote">XPLANE MOTION CONTROLLER · LIVE SIMULATOR MEASUREMENTS ONLY · VEHICLE SYSTEM STATE DEPENDS ON AIRCRAFT DATAREF AVAILABILITY · ADVISORIES ARE NOT CERTIFIED WARNINGS</footer>
+    <footer className="xpd-footnote">Simulator data only · Advisories are not certified warnings.</footer>
   </main>;
 }

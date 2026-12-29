@@ -162,8 +162,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
     <main className={planning?"xlf xpd-dashboard xplan":"xlf xpd-dashboard"}>
       <header>
         <div>
-          <small>REAL-WORLD FLIGHT OPERATIONS</small>
-          <h1>{planning?'Plan Flight':'Historical Flight'}</h1>
+          <h1>Flight operations</h1>
         </div>
         {tabs}
         {planning?<div className="xlf-source">B738 · Runway to runway</div>:<div className="xlf-source">

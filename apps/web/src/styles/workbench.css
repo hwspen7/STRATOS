@@ -1,0 +1,302 @@
+/* Desktop workspace skin. Never apply these presentation rules to the mobile
+   cockpit or change instrument geometry, signal colors or control semantics. */
+.xmc-workbench {
+  --wb-canvas: #141518;
+  --wb-rail: #101114;
+  --wb-panel: #1b1d21;
+  --wb-raised: #22252a;
+  --wb-inset: #16181c;
+  --wb-line: #30333a;
+  --wb-text: #edf0f3;
+  --wb-muted: #9aa2ae;
+  --wb-dim: #777e89;
+  --wb-accent: #61d7cf;
+  --wb-selected: #243334;
+  --wb-radius: 7px;
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  align-items: start;
+  min-height: 100vh;
+  background: var(--wb-canvas);
+  color: var(--wb-text);
+  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.xmc-workbench *, .xmc-workbench *::before, .xmc-workbench *::after { box-sizing: border-box; }
+.xmc-workbench button:focus-visible, .xmc-workbench input:focus-visible,
+.xmc-workbench select:focus-visible, .xmc-workbench a:focus-visible {
+  outline: 2px solid var(--wb-accent);
+  outline-offset: 2px;
+}
+.xmc-sidebar {
+  position: sticky; top: 0; height: 100dvh; min-height: 0;
+  display: flex; flex-direction: column; padding: 12px 9px 10px;
+  overflow-y: auto; overflow-x: hidden;
+  border-right: 1px solid var(--wb-line); background: var(--wb-rail);
+}
+.xmc-brand { display: flex; align-items: center; gap: 9px; padding: 11px 8px 23px; white-space: nowrap; }
+.xmc-brand svg { color: var(--wb-accent); flex: 0 0 auto; }
+.xmc-brand strong { font-size: 14px; font-weight: 650; letter-spacing: -.025em; }
+.xmc-nav { display: flex; flex-direction: column; gap: 3px; }
+.xmc-nav button, .xmc-mobile-link {
+  width: 100%; border: 1px solid transparent; background: transparent; color: var(--wb-muted);
+  display: flex; align-items: center; gap: 10px; padding: 10px 9px;
+  border-radius: 6px; text-align: left; font: 500 12px/1.25 Inter, "Segoe UI", system-ui, sans-serif;
+  cursor: pointer; min-height: 40px; white-space: nowrap;
+}
+.xmc-nav button svg, .xmc-mobile-link svg { flex: 0 0 auto; }
+.xmc-nav button:hover, .xmc-mobile-link:hover { background: var(--wb-raised); color: var(--wb-text); }
+.xmc-nav button.active { color: var(--wb-accent); background: var(--wb-selected); border-color: #354647; font-weight: 630; }
+.xmc-nav-dot { display: block; width: 6px; height: 6px; background: var(--wb-accent); border-radius: 50%; flex: 0 0 auto; margin-left: auto; }
+.xmc-sidebar-end { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 7px; }
+.xmc-sim-note { color: var(--wb-dim); font-size: 10px; padding: 4px 9px; white-space: nowrap; }
+.xmc-workspace-content { min-width: 0; min-height: 100vh; container-type: inline-size; }
+.xmc-workbench .xpd-workspace-page { min-width: 0; }
+.xmc-workbench .xpd-workspace-page[hidden],
+.xmc-workbench .xmc-suite-page[hidden] { display: none !important; }
+
+/* Flat workbench panels and controls. Keep chart strokes and instrument faces
+   intact; only the surrounding UI adopts the neutral surface palette. */
+.xmc-workbench .xpd-dashboard, .xmc-workbench .xfr, .xmc-workbench .monitor-operations-v2 {
+  --xpd-line: var(--wb-line); --xpd-muted: var(--wb-muted); --xpd-bright: var(--wb-text);
+  background: transparent; color: var(--wb-text);
+  max-width: none; min-height: 0; margin: 0; padding: 16px 18px 22px;
+  font-family: inherit; font-size: 12px;
+}
+.xmc-workbench .xpd-card, .xmc-workbench .xsp-card, .xmc-workbench .xlf section,
+.xmc-workbench .xfr article, .xmc-workbench .monitor-card,
+.xmc-workbench .xmc-pro-suite, .xmc-workbench .xmc-systems-suite, .xmc-workbench .xmc-recorder,
+.xmc-workbench .xmc-system-card, .xmc-workbench .xmc-advanced-card,
+.xmc-workbench .xmc-playback, .xmc-workbench .xmc-record-events,
+.xmc-workbench .fs aside, .xmc-workbench .eng article {
+  color: var(--wb-text); background: var(--wb-panel); border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius); box-shadow: none; min-width: 0;
+}
+.xmc-workbench .xpd-title, .xmc-workbench .xsp-header {
+  border-bottom-color: var(--wb-line); margin: 0 0 10px; padding-bottom: 8px; min-height: 27px;
+}
+.xmc-workbench .xpd-title strong, .xmc-workbench .xsp-header strong {
+  color: var(--wb-text); font-size: 12px; font-weight: 600; letter-spacing: 0;
+}
+.xmc-workbench .xpd-title small, .xmc-workbench .xsp-header small {
+  color: var(--wb-muted); font-size: 10px; text-transform: none; font-weight: 500; letter-spacing: 0;
+}
+.xmc-workbench .xpd-card { padding: 11px 13px 12px; }
+.xmc-workbench .xpd-dashboard button, .xmc-workbench .xfr button, .xmc-workbench .xfr select,
+.xmc-workbench .xmc-controls button, .xmc-workbench .xmc-record-toolbar button,
+.xmc-workbench .xmc-density-button, .xmc-workbench .xmc-import {
+  background: var(--wb-raised); color: var(--wb-text); border: 1px solid var(--wb-line);
+  border-radius: 5px; font-size: 11px; letter-spacing: 0; font-weight: 550;
+  box-shadow: none; transition: background .12s, border-color .12s;
+}
+.xmc-workbench .xpd-dashboard button:hover:not(:disabled), .xmc-workbench .xfr button:hover:not(:disabled),
+.xmc-workbench .xmc-controls button:hover:not(:disabled), .xmc-workbench .xmc-record-toolbar button:hover:not(:disabled),
+.xmc-workbench .xmc-density-button:hover { background: #30343a; border-color: #535860; }
+.xmc-workbench .xpd-dashboard button.active, .xmc-workbench .xpd-dashboard button.selected,
+.xmc-workbench .xpd-dashboard button[aria-pressed="true"], .xmc-workbench .xfr button[aria-pressed="true"],
+.xmc-workbench .xmc-controls button.active {
+  color: var(--wb-accent); background: var(--wb-selected); border-color: #487470;
+}
+.xmc-workbench .xpd-dashboard button:disabled, .xmc-workbench .xfr button:disabled { cursor: not-allowed; opacity: .45; }
+.xmc-workbench input[type="range"], .xmc-workbench input[type="checkbox"] { accent-color: var(--wb-accent); }
+.xmc-workbench .xpd-dashboard p[role="status"], .xmc-workbench .xfr p[role="alert"] {
+  padding: 9px 12px; border-left: 2px solid #efb75d; background: #322b21; color: #f3ca8a; margin: 0 0 12px;
+}
+/* Overview: retain every metric, full-size PFD/map and all twelve trend charts. */
+.xmc-workbench .xmc-overview { display: flex; flex-direction: column; gap: 12px; }
+.xmc-workbench .xpd-status-strip {
+  margin: 0; display: grid; grid-template-columns: minmax(160px, 1.25fr) repeat(7, minmax(0, 1fr)) minmax(140px, 1.15fr); gap: 1px;
+  background: var(--wb-line); border: 1px solid var(--wb-line); border-radius: var(--wb-radius);
+}
+.xmc-workbench .xpd-status-strip > * { border: 0; background: var(--wb-panel); padding: 12px 10px; min-width: 0; }
+.xmc-workbench .xpd-status-strip small, .xmc-workbench .xpd-metric > small,
+.xmc-workbench .xpd-phase > span, .xmc-workbench .xpd-condition > span { color: var(--wb-muted); font-size: 10px; letter-spacing: 0; font-weight: 500; }
+.xmc-workbench .xpd-metric > div strong, .xmc-workbench .xpd-phase strong {
+  font: 630 clamp(15px, 1.45vw, 24px)/1.25 Inter, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; color: var(--wb-text); white-space: normal; overflow-wrap: anywhere;
+}
+.xmc-workbench .xpd-phase strong { font-size: clamp(14px, 1.15vw, 20px); word-break: normal; }
+.xmc-workbench .xpd-condition strong { font-size: 17px; letter-spacing: 0; overflow-wrap: anywhere; }
+.xmc-workbench .xpd-metric > div em { color: var(--wb-muted); font-size: 9px; }
+.xmc-workbench .xpd-primary {
+  grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; margin: 0;
+}
+.xmc-workbench .xpd-primary > .xpd-pfd-panel { grid-column: span 6; display: flex; flex-direction: column; }
+.xmc-workbench .xpd-primary > .xpd-track-panel { grid-column: span 6; }
+.xmc-workbench .xpd-primary > .xpd-engines-panel,
+.xmc-workbench .xpd-primary > .xpd-fuel-panel,
+.xmc-workbench .xpd-primary > .xpd-mobile-panel { grid-column: span 4; }
+.xmc-workbench .xpd-pfd-panel .xpd-pfd-mobile-clone { flex: 1; display: flex; align-items: center; }
+.xmc-workbench .xpd-primary .xav-map { min-height: 270px; border-radius: 5px; }
+.xmc-workbench .xpd-engine-pair, .xmc-workbench .xpd-line, .xmc-workbench .xpd-mobile-matrix,
+.xmc-workbench .xpd-advisories > div, .xmc-workbench .xsp-data { border-color: var(--wb-line); }
+.xmc-workbench .xpd-gauge span, .xmc-workbench .xpd-line span,
+.xmc-workbench .xpd-engine-labels span, .xmc-workbench .xpd-disclaimer,
+.xmc-workbench .xsp-data span, .xmc-workbench .xsp-mini-rates span { color: var(--wb-muted); letter-spacing: 0; }
+.xmc-workbench .xpd-gauge-track, .xmc-workbench .xpd-risks > div > div,
+.xmc-workbench .xsp-mini-rates > div > div { background: #31363c; }
+.xmc-workbench .xpd-sources > div, .xmc-workbench .xpd-mobile-state {
+  background: var(--wb-inset); border-color: var(--wb-line);
+}
+.xmc-workbench .xpd-sources span, .xmc-workbench .xpd-mobile-state > span:last-child { color: var(--wb-muted); }
+.xmc-workbench .xpd-system-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.xmc-workbench .xpd-system-grid .xpd-card { min-height: 0; }
+.xmc-workbench .xsp-suite { margin: 0; background: transparent; }
+.xmc-workbench .xsp-heading { margin: 2px 0 9px; }
+.xmc-workbench .xsp-heading strong { color: var(--wb-text); font-size: 13px; letter-spacing: 0; }
+.xmc-workbench .xsp-heading span { color: var(--wb-muted); }
+.xmc-workbench .xsp-grid { grid-template-columns: 4fr 5fr 3fr; gap: 10px; }
+.xmc-workbench .xsp-grid > .xsp-card:last-child { grid-column: auto; }
+.xmc-workbench .xpd-chart-heading { margin: 4px 0 -3px; min-height: 30px; }
+.xmc-workbench .xpd-chart-heading strong { font-size: 14px; font-weight: 600; letter-spacing: 0; }
+.xmc-workbench .xpd-chart-heading > div { margin-left: auto; }
+.xmc-workbench .xpd-charts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.xmc-workbench .xpd-chart-main svg { width: 100%; height: auto; max-height: none; }
+.xmc-workbench .xpd-chart-legend { padding: 6px 0 0; gap: 10px; }
+.xmc-workbench .xpd-chart-legend > span { font-size: 10px; color: var(--wb-muted); letter-spacing: 0; }
+.xmc-workbench .xpd-chart-legend b { font-size: 11px; color: var(--wb-text); }
+.xmc-workbench .xpd-bottom { grid-template-columns: 3fr 2fr 2fr 2fr; gap: 10px; margin: 0; }
+.xmc-workbench .xpd-footnote { text-align: left; color: var(--wb-dim); font-size: 10px; letter-spacing: 0; margin: 0; }
+
+/* Flight operations: keep the directory, large map and control inspector. */
+.xmc-workbench .xlf.xpd-dashboard { padding: 16px 18px 22px; max-width: none; }
+.xmc-workbench .xlf > header { margin: 0 0 12px; gap: 12px; }
+.xmc-workbench .xlf h1, .xmc-workbench .xfr h1 { font-size: 18px; margin: 0; font-weight: 650; color: var(--wb-text); letter-spacing: -.025em; }
+.xmc-workbench .xlf h2, .xmc-workbench .xfr h3 { font-size: 14px; color: var(--wb-text); font-weight: 600; }
+.xmc-workbench .xlf .xlf-heading { margin-bottom: 12px; }
+.xmc-workbench .xlf-grid { grid-template-columns: minmax(230px, 1fr) minmax(350px, 2.1fr) minmax(215px, .9fr); gap: 10px; }
+.xmc-workbench .xlf section { padding: 13px; }
+.xmc-workbench .xlf small, .xmc-workbench .xlf footer, .xmc-workbench .xlf p,
+.xmc-workbench .xfr p, .xmc-workbench .xfr small { color: var(--wb-muted); letter-spacing: 0; }
+.xmc-workbench .xlf [role="alert"] { color: #ffd296; }
+.xmc-workbench .xlf label { background: var(--wb-inset); border-color: var(--wb-line); color: var(--wb-muted); }
+.xmc-workbench .xlf label:focus-within { border-color: var(--wb-accent); }
+.xmc-workbench .xlf .xlf-source { color: var(--wb-muted); font-size: 11px; gap: 5px; }
+.xmc-workbench .xlf a { color: var(--wb-accent); }
+.xmc-workbench .xlf .xlf-tabs { background: var(--wb-inset); border: 1px solid var(--wb-line); border-radius: 6px; padding: 3px; }
+.xmc-workbench .xlf .xlf-tabs button { min-height: 30px; padding: 5px 12px; border: 1px solid transparent; background: transparent; }
+.xmc-workbench .xlf .xlf-tabs button[aria-pressed="true"] { background: var(--wb-selected); color: var(--wb-accent); border-color: #354647; }
+.xmc-workbench .xlf button.xlf-row { color: var(--wb-text); background: none; border: 0; border-top: 1px solid var(--wb-line); border-radius: 0; text-align: right; }
+.xmc-workbench .xlf button.xlf-row[aria-pressed="true"] { color: var(--wb-accent); background: var(--wb-selected); box-shadow: inset 2px 0 var(--wb-accent); }
+.xmc-workbench .xlf .xlf-start { color: #121b1c; background: var(--wb-accent); border-color: var(--wb-accent); font-weight: 700; }
+.xmc-workbench .xlf .xlf-start:hover:not(:disabled) { color: #121b1c; background: #8ce8e1; border-color: #8ce8e1; }
+.xmc-workbench .xlf .xlf-stop { color: #ffaaaa; background: #392529; border-color: #714349; }
+.xmc-workbench .xlf .xlf-stop:hover:not(:disabled) { background: #542f36; border-color: #a75e68; }
+.xmc-workbench .xlf-empty { background: var(--wb-inset); color: var(--wb-muted); border-color: var(--wb-line); border-radius: 5px; margin-top: 0; }
+.xmc-workbench .xlf .xav-map { height: clamp(300px, 50vh, 610px); }
+.xmc-workbench .xlf-values > div, .xmc-workbench .xlf-player { background: var(--wb-inset); border-color: var(--wb-line); }
+.xmc-workbench .xlf-values b { color: var(--wb-text); }
+
+@container (min-width: 1051px) {
+  .xmc-workbench .xlf-grid > .xlf-sync { position: sticky; top: 12px; max-height: calc(100dvh - 24px); overflow-y: auto; }
+}
+.xmc-workbench .xplan .xplan-form :is(input:not([type=checkbox]),select,textarea) {
+  background: var(--wb-inset); border-color: var(--wb-line); color: var(--wb-text);
+}
+.xmc-workbench .xplan .xplan-form label { background: none; color: var(--wb-muted); }
+.xmc-workbench .xplan .xplan-form details { border-color: var(--wb-line); }
+.xmc-workbench .xlf .xlf-checks { border-color: var(--wb-line); }
+
+/* Dedicated systems/analysis/recordings pages, no duplicate navigation. */
+.xmc-workbench .xpd-workspace-page .xmc-operations-suite { max-width: none; padding: 12px 18px 22px; }
+.xmc-operation-toolbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.xmc-workbench .xmc-density-button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 30px; padding: 0; cursor: pointer; }
+.xmc-workbench .xmc-suite-page > :is(.systems-health-card,.xmc-systems-suite,.xmc-pro-suite,.xmc-recorder) {
+  max-width: none; width: 100%; padding: 14px; margin: 0 0 10px;
+}
+.xmc-workbench .xmc-suite-page h2, .xmc-workbench .xmc-pro-heading h2,
+.xmc-workbench .xmc-systems-suite > header h2, .xmc-workbench .xmc-recorder header h2 {
+  color: var(--wb-text); font-weight: 600; font-size: 16px; letter-spacing: 0; margin: 0 0 8px;
+}
+.xmc-workbench .xmc-suite-telemetry-heading { margin: 0 0 10px; background: var(--wb-panel); border-color: var(--wb-line); font-size: 13px; }
+.xmc-workbench .xmc-suite-telemetry-heading span { color: var(--wb-muted); }
+.xmc-workbench .xmc-suite-telemetry .monitor-operations-v2 { padding: 0; }
+.xmc-workbench .xmc-suite-telemetry .monitor-main { padding: 0; }
+.xmc-workbench .monitor-operations-v2 .monitor-kpi,
+.xmc-workbench .monitor-assessment-item.unknown,
+.xmc-workbench .monitor-quick-readouts { background: var(--wb-inset); border-color: var(--wb-line); }
+.xmc-workbench .monitor-operations-v2 .monitor-section-header { margin-top: 18px; }
+.xmc-workbench .monitor-operations-v2 .monitor-section-header h2 { font-size: 15px; color: var(--wb-text); font-weight: 600; }
+.xmc-workbench .systems-summary > div, .xmc-workbench .systems-groups > div,
+.xmc-workbench .xmc-systems-status > div, .xmc-workbench .xmc-pro-kpis > div,
+.xmc-workbench .xmc-stats > div, .xmc-workbench .fs-kpi div {
+  background: var(--wb-inset); border-color: var(--wb-line); border-radius: 5px;
+}
+.xmc-workbench .systems-summary span, .xmc-workbench .systems-summary small,
+.xmc-workbench .xmc-pro-kpis small, .xmc-workbench .xmc-stats small,
+.xmc-workbench .xmc-system-row, .xmc-workbench .xmc-systems-status span { color: var(--wb-muted); }
+.xmc-workbench .systems-groups h3, .xmc-workbench .xmc-system-card h3,
+.xmc-workbench .xmc-card-head b { color: var(--wb-text); letter-spacing: 0; }
+.xmc-workbench .systems-quiet, .xmc-workbench .xmc-record-events button,
+.xmc-workbench .xmc-system-row, .xmc-workbench .xmc-evidence > div { border-color: var(--wb-line); }
+.xmc-workbench .xmc-suite-page .monitor-card, .xmc-workbench .xmc-suite-page .xmc-advanced-card { box-shadow: none; }
+.xmc-workbench .xfr { min-height: 100vh; }
+.xmc-workbench .xfr > header { display: flex; align-items: center; margin-bottom: 12px; }
+.xmc-workbench .xfr-toolbar, .xmc-workbench .xfr > nav {
+  padding: 9px 10px; background: var(--wb-panel); border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius); gap: 10px; margin: 10px 0;
+}
+.xmc-workbench .xfr-toolbar > label { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.xmc-workbench .xfr input[type="number"], .xmc-workbench .fs-settings input:not([type="checkbox"]) {
+  border: 1px solid var(--wb-line); background: var(--wb-inset); color: var(--wb-text);
+  border-radius: 4px; padding: 6px; max-width: 100%;
+}
+.xmc-workbench .xfr input::file-selector-button {
+  border: 1px solid var(--wb-line); background: var(--wb-raised); color: var(--wb-text);
+  border-radius: 4px; padding: 7px 9px; cursor: pointer;
+}
+.xmc-workbench .xfr th, .xmc-workbench .xfr td { border-color: var(--wb-line); }
+.xmc-workbench .fs aside { top: 12px; }
+.xmc-workbench .fs aside button[aria-pressed="true"] { color: var(--wb-accent); background: var(--wb-selected); }
+.xmc-workbench .fs aside button:not([aria-pressed="true"]) { border-color: transparent; background: transparent; }
+.xmc-workbench .fs aside hr { border-bottom-color: var(--wb-line); }
+
+/* Respond to the available workbench width, not just the viewport width. */
+@container (max-width: 1330px) {
+  .xmc-workbench .xpd-status-strip { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .xmc-workbench .xpd-status-strip > :last-child { grid-column: span 2; }
+  .xmc-workbench .xpd-bottom { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 1050px) {
+  .xmc-workbench .xlf-grid { grid-template-columns: minmax(220px, 1fr) minmax(340px, 2fr); }
+  .xmc-workbench .xlf-grid > .xlf-sync { grid-column: 1 / -1; }
+  .xmc-workbench .xlf-grid > .xlf-sync:has(.xlf-stop) { grid-row: 1; }
+  .xmc-workbench .xpd-charts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xmc-workbench .xsp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xmc-workbench .xsp-grid > .xsp-card:last-child { grid-column: 1 / -1; }
+  .xmc-workbench .xpd-system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xmc-workbench .fs { grid-template-columns: 170px minmax(0, 1fr); gap: 12px; }
+}
+@container (max-width: 760px) {
+  .xmc-workbench .xpd-status-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .xmc-workbench .xpd-status-strip > :last-child { grid-column: auto; }
+  .xmc-workbench .xpd-primary > .xpd-pfd-panel, .xmc-workbench .xpd-primary > .xpd-track-panel { grid-column: 1 / -1; }
+  .xmc-workbench .xpd-primary > .xpd-engines-panel,
+  .xmc-workbench .xpd-primary > .xpd-fuel-panel,
+  .xmc-workbench .xpd-primary > .xpd-mobile-panel { grid-column: span 6; }
+  .xmc-workbench .xlf-grid { grid-template-columns: minmax(0, 1fr); }
+  .xmc-workbench .xlf-grid > .xlf-sync { grid-column: auto; }
+  .xmc-workbench .xfr-grid, .xmc-workbench .fs { grid-template-columns: minmax(0, 1fr); }
+  .xmc-workbench .fs aside { position: static; max-height: none; }
+}
+@container (max-width: 490px) {
+  .xmc-workbench .xpd-dashboard, .xmc-workbench .xfr, .xmc-workbench .xlf.xpd-dashboard,
+  .xmc-workbench .xpd-workspace-page .xmc-operations-suite { padding: 8px; }
+  .xmc-workbench .xpd-primary > .xpd-card { grid-column: 1 / -1; }
+  .xmc-workbench .xpd-charts, .xmc-workbench .xpd-bottom, .xmc-workbench .xsp-grid,
+  .xmc-workbench .xpd-system-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .xmc-workbench { grid-template-columns: 58px minmax(0, 1fr); }
+  .xmc-sidebar { padding: 10px 6px; }
+  .xmc-brand { justify-content: center; padding: 12px 0 20px; }
+  .xmc-brand strong, .xmc-nav button span, .xmc-mobile-link span, .xmc-sim-note { display: none; }
+  .xmc-nav button, .xmc-mobile-link { justify-content: center; padding: 10px 0; position: relative; }
+  .xmc-nav-dot { position: absolute; bottom: 4px; right: 4px; }
+}
+@media print {
+  .xmc-workbench { display: block; background: white; }
+  .xmc-sidebar { display: none; }
+  .xmc-workspace-content { container-type: normal; }
+}

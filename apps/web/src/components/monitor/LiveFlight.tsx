@@ -60,7 +60,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   </div>;
   if (current!=='live') return <HistoricalFlight planning={current==='plan'} socket={socket} tabs={tabs} checks={checks} initialHex={hex}/>;
   return <main className="xlf xpd-dashboard">
-    <header><div><small>REAL-WORLD FLIGHT OPERATIONS</small><h1>Live Flight</h1></div>
+    <header><h1>Flight operations</h1>
       {tabs}
       <div className="xlf-source"><Radio size={16}/> ADS-B · <a href="https://www.adsb.lol/docs/open-data/api" target="_blank" rel="noreferrer">adsb.lol</a> · ODbL 1.0</div>
     </header>
@@ -94,7 +94,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
         {point ? <AviationChart key={aircraft?.hex} initialMode="street" live={true} history={history}
           t={{latitudeDegrees:point.lat,longitudeDegrees:point.lon,headingDegrees:point.track,flightPathDegrees:Math.atan2(point.climbMps,point.speedMps)*180/Math.PI}}/> :
           <div className="xlf-empty"><Plane size={40} strokeWidth={1.2}/><b>Select an airborne flight</b>
-            <span>Preview its reported position before moving the player aircraft.</span></div>}
+            </div>}
         <div className="xlf-values">
           {[['ALTITUDE · FT MSL',feet(point)],['GROUND SPEED · KT',knots(point)],['TRUE TRACK · °',fmt(point?.track,1)],
             ['VERTICAL · FT/MIN', point ? fmt(point.climbMps*60/.3048) : '—']].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}
