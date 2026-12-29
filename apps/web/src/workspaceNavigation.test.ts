@@ -9,11 +9,17 @@ describe('desktop workspace navigation', () => {
     expect(workspaceFromSearch('')).toBe('overview');
   });
 
+  it('removes the retired workspaces and redirects legacy links to flight records', () => {
+    expect(workspacePages).toEqual(['overview', 'live', 'systems', 'live-analytics', 'recordings', 'telemetry']);
+    expect(workspaceFromSearch('?page=analytics')).toBe('recordings');
+    expect(workspaceFromSearch('?page=reconstruction')).toBe('recordings');
+  });
+
   it('preserves view and other query parameters when changing workspace', () => {
-    const url = workspaceUrl('http://localhost:3000/?view=desktop&foo=bar#section', 'reconstruction');
+    const url = workspaceUrl('http://localhost:3000/?view=desktop&foo=bar#section', 'recordings');
     expect(url.searchParams.get('view')).toBe('desktop');
     expect(url.searchParams.get('foo')).toBe('bar');
-    expect(url.searchParams.get('page')).toBe('reconstruction');
+    expect(url.searchParams.get('page')).toBe('recordings');
     expect(url.hash).toBe('#section');
   });
 });

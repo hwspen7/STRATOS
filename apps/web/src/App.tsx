@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Activity, Box, ChartNoAxesCombined, Database, LayoutDashboard, Plane, PlaneTakeoff, Radio, Smartphone, Workflow } from 'lucide-react';
+import { Activity, Database, LayoutDashboard, Plane, PlaneTakeoff, Radio, Smartphone, Workflow } from 'lucide-react';
 import { LiveFlight } from './components/monitor/LiveFlight';
 import { MobileCockpit } from './views/MobileCockpit';
 import { useFlightController } from './hooks/useFlightController';
 import { useViewMode } from './hooks/useViewMode';
 import { useTelemetryHistory } from './hooks/useTelemetryHistory';
-import { FlightReconstruction } from './components/monitor/FlightReconstruction';
 import { OperationsSuite, type OperationsPage } from './components/monitor/OperationsSuite';
 import { ProfessionalDashboard } from './components/monitor/ProfessionalDashboard';
 import { workspaceFromSearch, workspaceUrl, type Workspace } from './workspaceNavigation';
@@ -18,8 +17,6 @@ const navigation = [
   { id: 'live', label: 'Flight operations', Icon: PlaneTakeoff },
   { id: 'systems', label: 'Aircraft systems', Icon: Workflow },
   { id: 'live-analytics', label: 'Live analytics', Icon: Activity },
-  { id: 'analytics', label: 'Flight analytics', Icon: ChartNoAxesCombined },
-  { id: 'reconstruction', label: 'Reconstruction', Icon: Box },
   { id: 'recordings', label: 'Flight records', Icon: Database },
   { id: 'telemetry', label: 'Telemetry', Icon: Radio },
 ] as const;
@@ -80,9 +77,6 @@ function DesktopWorkspace({ flight, onMobile }: { flight: ReturnType<typeof useF
       </div>
       <div hidden={!operation} className="xpd-workspace-page">
         <OperationsSuite page={operation ?? lastOperation} status={serverStatus} connected={connected} history={history}/>
-      </div>
-      <div hidden={page !== 'reconstruction' && page !== 'analytics'} className="xpd-workspace-page">
-        <FlightReconstruction analytics={page==='analytics'} showReplay={()=>changePage('reconstruction')}/>
       </div>
     </div>
   </div>;
