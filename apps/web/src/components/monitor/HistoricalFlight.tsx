@@ -20,12 +20,14 @@ function state(p: LivePoint) {
 }
 interface Props {
   planning:boolean;
+  investigation?:boolean;
+  openHistorical?:()=>void;
   socket: ReturnType<typeof useControlSocket>;
   tabs: ReactNode;
   checks: ReadonlyArray<readonly [boolean | undefined, string]>;
   initialHex: string;
 }
-export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }: Props) {
+export function HistoricalFlight({ planning, investigation=false, openHistorical, socket, tabs, checks, initialHex }: Props) {
   const {
     archive,
     conditions,
@@ -158,6 +160,13 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
   }
   const pair = connected && (live?.paired || !!code.trim());
   const controls = (data: object) => send('replay-control', data);
+  if(investigation)return <main className="xlf xpd-dashboard xmc-investigation">
+    <header><h1>Flight operations</h1>{tabs}</header>
+    <div className="xmc-investigation-board">
+      {!live?.paired&&<div className="xmc-investigation-toolbar"><label>Pairing code <input aria-label="Pairing code" type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)}/></label></div>}
+      <IncidentArchive record={record} select={selectRecord} loadRoute={pair&&!busy?()=>{request(undefined,undefined,record.id);openHistorical?.();}:undefined}/>
+    </div>
+  </main>;
   return (
     <main className={planning?"xlf xpd-dashboard xplan":"xlf xpd-dashboard"}>
       <header>
@@ -172,7 +181,6 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
           · ODbL 1.0
         </div>}
       </header>
-      {!planning&&<IncidentArchive record={record} select={selectRecord} loadRoute={pair&&!busy?()=>request(undefined,undefined,record.id):undefined}/>}
       <div className="xlf-grid">
         <section className="xlf-directory">
           <div className="xlf-heading">
@@ -225,7 +233,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
               Find history
             </button>
             <small>DECODED B738 RECORDER · CSV / FDR</small>
-            <p>Select the recording date above. CSV seconds start at UTC midnight. Legacy FDR uses TIME plus DATA offsets.</p>
+            <small>CSV: UTC seconds · FDR: TIME + DATA</small>
             <a download="b738-recorder.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent('time_s,lat,lon,altitude_ft,heading_deg,pitch_deg,roll_deg,ground,gs_kt,track_deg,vs_fpm,ias_kt,n1_left,n1_right,load_g\n')}>Download CSV header</a>
             <input aria-label="Open B738 recorder" type="file" disabled={!pair||busy} accept=".csv,.fdr" onChange={e=>{
               const file=e.target.files?.[0];if(file)upload(file,file.name.toLowerCase().endsWith('.fdr')?'fdr':'csv');e.target.value='';
@@ -248,7 +256,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
           {pending ? (
             <p role="status">Reading trace…</p>
           ) : archive?.planRequestId || !archive?.legs.length ? (
-            <p>Choose a date and index it once. You can also import a local B738 trace.</p>
+            null
           ) : (
             <>
               <label>
@@ -311,28 +319,28 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
           </div>
           {leg?.recorder&&<div className="xinc">
              <small>RECORDER · {leg.count} SAMPLES · LARGEST GAP {leg.recorder.maxGapSec.toFixed(3)} S</small>
-             <p>Full sample stream for pose replay. Preview uses downsampled points. Missing ground speed, track and vertical speed are derived from positions. Validate placeholder values before use.</p>
-             {p?.recorded&&<details open><summary>Nearest source sample</summary><div className="xlf-values">{Object.entries(p.recorded).map(([name,v])=><div key={name}><small>{name}</small><b>{v}</b></div>)}</div></details>}
+             <small>Recorded pose · derived GS / track / VS when missing</small>
+             {p?.recorded&&<section className="xmc-expanded"><h3 className="xmc-section-heading">Nearest source sample</h3><div className="xlf-values">{Object.entries(p.recorded).map(([name,v])=><div key={name}><small>{name}</small><b>{v}</b></div>)}</div></section>}
           </div>}
-          {leg?.plannedMission&&<p>Route source · {leg.plan?.navigation?.procedures?'published navigation data':leg.plan?.navigation?'airways with synthetic terminals':'generated geometry'} · Estimated times. {leg.missionAlternate?'Fuel alternate: '+leg.missionAlternate.runway:'No alternate selected; total fuel budget remains unverified.'}</p>}
+          {leg?.plannedMission&&<p>Route source · {leg.plan?.navigation?.procedures?'published navigation data':leg.plan?.navigation?'airways with synthetic terminals':'generated geometry'} · Estimated times · {leg.missionAlternate?'Fuel alternate: '+leg.missionAlternate.runway:'Fuel budget unverified'}</p>}
           {progress?.faultControl&&progress.faultControl.mode!=='normal'&&<p role="alert">SIMULATOR FAULT CONTROL · {progress.faultControl.mode.toUpperCase()} · {progress.faultControl.reasons.join(' · ')}</p>}
           {progress?.controlAuthority&&<p>Observed control authority · {(['pitch','roll','yaw'] as const).map(axis=>{const a=progress.controlAuthority!.axes[axis];return axis+' '+a.status+(a.ratio!=null?' ('+Math.round(a.ratio*100)+'% local response)':'')+(a.confidence==='unverified'?' [unverified]':'');}).join(' · ')}</p>}
           {progress?.gainTrial&&<p role="alert">EXPERIMENTAL SIMULATOR GAIN TRIAL · {progress.gainTrial.profile.regime} · {progress.gainTrial.status} · {Math.round(progress.gainTrial.activeSeconds)} s applied. {progress.gainTrial.abortReason??''}</p>}
           {progress?.fuelPlan&&<div className="xinc"><small>SIMULATOR FUEL BUDGET · {progress.fuelPlan.status.toUpperCase()}</small><p>Trip {Math.round(progress.fuelPlan.tripKg)} kg · reserve {Math.round(progress.fuelPlan.reserveKg)} kg · alternate {progress.fuelPlan.alternateKg==null?'unverified':Math.round(progress.fuelPlan.alternateKg)+' kg'} · total {progress.fuelPlan.requiredKg==null?'unverified':Math.round(progress.fuelPlan.requiredKg)+' kg'}. {progress.fuelPlan.scope}.</p></div>}
-          {leg?.plan?.navigation&&<p>Local AIRAC {leg.plan.navigation.cycle} · {leg.plan.navigation.airways.join(' / ')} · {leg.plan.navigation.cruiseAltitudeFt} ft · enroute MORA max {leg.plan.navigation.moraMaxFt} ft. Terminal terrain {leg.plan.navigation.terminalClearance}. {leg.plan.navigation.procedures?'Obstacle and flown-procedure compliance unverified.':'Published procedure / obstacle clearance unverified.'}</p>}
-          {leg?.plan?.navigation?.excludedData&&<details>
-            <summary>Local navigation data exclusions</summary>
+          {leg?.plan?.navigation&&<p>Local AIRAC {leg.plan.navigation.cycle} · {leg.plan.navigation.airways.join(' / ')} · {leg.plan.navigation.cruiseAltitudeFt} ft · enroute MORA max {leg.plan.navigation.moraMaxFt} ft. Terminal terrain {leg.plan.navigation.terminalClearance}. {leg.plan.navigation.procedures?'Obstacle / procedure unverified':'Procedure / obstacle unverified'}</p>}
+          {leg?.plan?.navigation?.excludedData&&<section className="xmc-expanded">
+            <h3 className="xmc-section-heading">Local navigation data exclusions</h3>
             <p>Database-wide · {leg.plan.navigation.excludedData.rejected} rejected records · {leg.plan.navigation.excludedData.unresolved} unresolved airway segments</p>
             {leg.plan.navigation.excludedData.examples.map(example=><p key={example}>{example}</p>)}
-          </details>}
-          {leg?.plan?.navigation?.procedures&&<details open><summary>Published procedure route</summary>
+          </section>}
+          {leg?.plan?.navigation?.procedures&&<section className="xmc-expanded"><h3 className="xmc-section-heading">Published procedure route</h3>
             <p>SID {leg.plan.navigation.procedures.sid} {leg.plan.navigation.procedures.sidTransition} · STAR {leg.plan.navigation.procedures.star} {leg.plan.navigation.procedures.starTransition} · APP {leg.plan.navigation.procedures.approach} {leg.plan.navigation.procedures.approachTransition}</p>
             <p>{leg.plan.navigation.fixes.map(f=>f.id.split(' ')[0]).join(' → ')}</p>
-            {leg.plan.navigation.procedures.departure.map(f=>f.climbGate&&<p key={f.key}>Initial {f.climbGate.kind==='VA'?'heading':'course'} {f.climbGate.magneticDeg}° magnetic to {f.climbGate.altitudeFt} ft MSL. Turn position estimated on map. Flight uses measured altitude.</p>)}
-            <p>FMS uses verified fix positions and planned altitudes. Missed approach uses separate simulator recovery.</p>
-          </details>}
-          {leg?.plan?.terrain&&<p>Local DEM corridor · {leg.plan.terrain.tiles.length} tiles · {leg.plan.terrain.segments.length} segments · minimum margin {Math.round(leg.plan.terrain.minMarginM)} m. Simulator terrain screening only. Obstacles unverified.</p>}
-          {leg?.scenarioId&&<p role="alert">Synthetic route · simulated guidance and times. No recorded flight track. {leg.scenarioId==='AO-2023-007'?'Runways assumed.':'Runways from the investigation.'}</p>}
+            {leg.plan.navigation.procedures.departure.map(f=>f.climbGate&&<p key={f.key}>Initial {f.climbGate.kind==='VA'?'heading':'course'} {f.climbGate.magneticDeg}° magnetic to {f.climbGate.altitudeFt} ft MSL · estimated turn</p>)}
+
+          </section>}
+          {leg?.plan?.terrain&&<p>Local DEM corridor · {leg.plan.terrain.tiles.length} tiles · {leg.plan.terrain.segments.length} segments · minimum margin {Math.round(leg.plan.terrain.minMarginM)} m · obstacles unverified</p>}
+          {leg?.scenarioId&&<p role="alert">Synthetic route · no recorded track · {leg.scenarioId==='AO-2023-007'?'Runways assumed':'Investigation runways'}</p>}
           {p ? (
             <AviationChart
               key={leg?.id}
@@ -351,7 +359,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
             <div className="xlf-empty">
               <History size={40} strokeWidth={1.2} />
               <b>{physics ? 'Waiting for flight telemetry' : 'Choose a recorded segment'}</b>
-              {!physics && <span>Preview the route and start time before moving the aircraft.</span>}
+
             </div>
           )}
           {leg && (
@@ -461,8 +469,8 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
           {sim.telemetryFresh && profile.issue && <p role="alert">{profile.issue}</p>}
           {planning?<div className="xplan-launch">
             <h2>Physics flight</h2>
-            <p>Simulator time and weather · 1×</p>
-            {!active&&!leg&&<p>Generate a route to unlock flight setup.</p>}
+            <small>Simulator weather · 1×</small>
+
           </div>:<div className="xlf-weather">
             <h2>Route weather</h2>
             {!active && (
@@ -493,23 +501,22 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
               <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
                 Open-Meteo
               </a>{' '}
-              · CC BY 4.0 · Loading sends route samples and dates. Weather replaces regional settings during
-              replay or physics flight. Historical weather is optional and independent of installed scenery.
+              · CC BY 4.0
             </footer>
           </div>}
           {leg && leg.route?.aircraft !== 'B738' && (
-            <p>Analysis only. B738 replay requires a matching flight.</p>
+            <p>Analysis only · B738 required</p>
           )}
           {!planning && weather && !sim.livePlugin?.weather && (
-            <p role="alert">Weather controls unavailable. Check the plugin or use simulator weather.</p>
+            <p role="alert">Weather control unavailable</p>
           )}
           {live?.phase==='stopped' && !busy && !live.evidence && <>
-            {!live.paired && <p>Enter the server pairing code to retrieve the last physics report.</p>}
+            {!live.paired && <p>Pairing required</p>}
             <button type="button" disabled={!pair} onClick={()=>send('last-flight-report',{pairingCode:code.trim()})}>
               Retrieve last flight report
             </button>
           </>}
-          {live?.evidence && !busy && !planning && <FlightResult report={live.evidence} />}
+          {live?.evidence && !busy && <FlightResult report={live.evidence} />}
           {!live?.evidence && live?.message && <p role="alert">{live.message}</p>}
           {notice && <p role="alert">{notice.message}</p>}
           {active && (
@@ -533,10 +540,10 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
             {physics
               ? 'Physics flight · ' +
                 (progress?.stage ?? 'Loading runway') +
-                '. Stop requests a pause. Reload before resuming.'
+                ' · Stop pauses X-Plane'
               : live?.phase === 'positioning'
-                ? 'Waiting for scenery and native tracking…'
-                : 'Replay moves the player aircraft. Stop or completion requests a pause. Reload the flight before resuming.'}
+                ? 'Positioning…'
+                : 'Replay · stop pauses X-Plane'}
           </p>}
           {physics && owner && progress?.stage === 'Final approach' && !progress.attempts && (
             <button className="xlf-goaround" onClick={() => send('route-go-around')}>
@@ -566,7 +573,6 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
           )}
         </section>
       </div>
-      {planning&&live?.evidence&&!busy&&<FlightResult report={live.evidence}/>}
     </main>
   );
 }

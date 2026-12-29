@@ -33,7 +33,7 @@ export function FlightAnalytics({status,connected,history}:{status:ServerStatus;
  const keys=count>2?(['engThrottle','engRPM','engN1','engThrust','engPower','engEgt','engFlow'] as const):(['engThrottle','engRPM','engThrust','engPower'] as const);
  return <section className="xmc-pro-suite xmc-live-analysis">
   <div className="xmc-page-toolbar"><h2>Live analytics</h2><div className="xmc-segment" role="group" aria-label="Analysis view"><button aria-pressed={view==='trends'} onClick={()=>setView('trends')}>Trends</button><button aria-pressed={view==='performance'} onClick={()=>setView('performance')}>Performance</button></div></div>
-  {(driven||paused)&&<p role="status">{driven?'External path control · derived telemetry suspended.':'Simulator paused · history retained.'}</p>}
+  {(driven||paused)&&<p role="status">{driven?'External path · suspended':'Paused'}</p>}
   <div hidden={view!=='trends'} className="xmc-trends-wrap"><TelemetryTrends history={driven?[]:history} telemetry={t} live={valid} events={native}/></div>
   <div hidden={view!=='performance'} className="xmc-performance xmc-local-scroll">
     <div className="xmc-pro-kpis">{[

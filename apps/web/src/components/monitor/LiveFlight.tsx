@@ -20,7 +20,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   const { directory, serverStatus, connected, send, notice } = socket;
   const { liveFlight: live, simulator: sim } = serverStatus;
   const [code,setCode] = useState(''), [query,setQuery] = useState(''), [hex,setHex] = useState('');
-  const [view,setView]=useState<'live'|'plan'|'history'>('live');
+  const [view,setView]=useState<'live'|'plan'|'history'|'investigation'>('live');
   const [busy,setBusy] = useState(false);
   const [history,setHistory] = useState<{at:number; latitude:number; longitude:number}[]>([]);
   const running = live && !['idle','stopped'].includes(live.phase);
@@ -55,10 +55,10 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   };
   const current=running?(live?.replay?(live.replay.plannedMission?'plan':'history'):'live'):view;
   const tabs=<div className="xlf-tabs" role="group" aria-label="Flight mode">
-    {([['live','Live Flight'],['plan','Plan Flight'],['history','Historical Flight']] as const).map(([key,label])=>
+    {([['live','Live Flight'],['plan','Plan Flight'],['history','Historical Flight'],['investigation','Investigation']] as const).map(([key,label])=>
       <button key={key} aria-pressed={current===key} disabled={running} onClick={()=>setView(key)}>{label}</button>)}
   </div>;
-  if (current!=='live') return <HistoricalFlight planning={current==='plan'} socket={socket} tabs={tabs} checks={checks} initialHex={hex}/>;
+  if (current!=='live') return <HistoricalFlight planning={current==='plan'} investigation={current==='investigation'} openHistorical={()=>setView('history')} socket={socket} tabs={tabs} checks={checks} initialHex={hex}/>;
   return <main className="xlf xpd-dashboard">
     <header><h1>Flight operations</h1>
       {tabs}
@@ -75,8 +75,8 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
         </form>
         {directory?.error && <p role="alert">{directory.error}</p>}
         {busy ? <p role="status">Requesting airborne aircraft…</p> :
-          !directory ? <p>{connected ? 'Use the pairing code printed by the XMC server to load current flights.' : 'Waiting for the XMC server…'}</p> :
-          !results.length && !directory.error ? <p>No matching flights. Try an ICAO callsign or refresh the list.</p> : null}
+          !directory ? <p>{connected ? 'Pairing code required' : 'Waiting for the XMC server…'}</p> :
+          !results.length && !directory.error ? <p>No matching flights</p> : null}
         {!busy && results.length>0 && <>
           <div className="xlf-row"><small>CALLSIGN</small><small>MSL · FT</small><small>GS · KT</small></div>
           <div className="xlf-results">{results.slice(0,80).map(row =>
@@ -84,7 +84,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
               <span><b>{row.callsign}</b><small>{row.registration || row.hex.toUpperCase()}</small></span>
               <span>{feet(row)}</span><span>{knots(row)}</span>
             </button>)}</div>
-          <footer>{results.length>80?'Top 80 · Filter to narrow results. ':''}Snapshot · {utc(results[0].at)}</footer>
+          <footer>{results.length>80?'Top 80 · ':''}Snapshot · {utc(results[0].at)}</footer>
         </>}
       </section>
       <section className="xlf-track">
@@ -116,19 +116,19 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
         </div>}
         {live?.message && <p role="alert">{live.message}</p>}
         {notice && <p role="alert">{notice.message}</p>}
-        <p>{!connected ? 'Reconnect to the XMC server.' :
-          live?.phase==='buffering' ? 'Validating the selected flight and buffering live positions…' :
-          live?.phase==='positioning' ? 'Waiting for X-Plane to load scenery and confirm tracking…' :
-          running ? 'Keep this browser tab open. Stopping requests a simulator pause. Reload the flight before resuming.' :
-          !checks[0][0] ? 'Install the updated plugin and set XPLANE_TRANSPORT=native.' :
-          !sim.outputEnabled ? 'Set XPLANE_OUTPUT_ENABLED=true and restart the server.' :
+        <p>{!connected ? 'Server disconnected' :
+          live?.phase==='buffering' ? 'Buffering…' :
+          live?.phase==='positioning' ? 'Positioning…' :
+          running ? 'Active · stop pauses X-Plane' :
+          !checks[0][0] ? 'Native plugin required' :
+          !sim.outputEnabled ? 'Control output disabled' :
           !checks[2][0] ? profile.issue :
-          sim.simPaused ? 'Simulator paused. Reload the flight before resuming. No automatic handoff.' :
-          !ready ? 'Check simulator pause, motion control and other plugins using the player aircraft.' :
-          'Sync moves the player aircraft. Stop requests a pause. Reload the flight before resuming.'}</p>
+          sim.simPaused ? 'Paused · reload required' :
+          !ready ? 'Controls unavailable' :
+          'Sync · stop pauses X-Plane'}</p>
         {running ? <button className="xlf-stop" disabled={!live.owner} onClick={()=>send('live-stop')}><Square size={14}/>{live.owner ? 'Stop sync' : 'In use by another console'}</button>
           : <button className="xlf-start" disabled={!ready || !selected || busy} onClick={()=>send('live-start',hex)}>Start sync <ArrowRight size={16}/></button>}
-        <footer>Simulation only. Orientation follows the flight path. Cockpit instruments may differ from ADS-B.</footer>
+        <footer>Estimated orientation</footer>
       </section>
     </div>
   </main>;

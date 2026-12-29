@@ -218,9 +218,9 @@ function Graph({
       <footer>
         <span>
           {scatter
-            ? 'Display subsampled · fit uses all A pairs'
+            ? 'Fit: all A pairs'
             : pick
-              ? 'Select a point to move the replay cursor'
+              ? 'Select sample'
               : 'Frequency domain'}
         </span>
         <button
@@ -281,10 +281,7 @@ export function Lab({ archive, pick }: Props) {
   const unit = cfg.unit.trim() || 'User units';
   return (
     <section className="xt">
-      <p>
-        Choose two telemetry channels. Use x and y in a derived expression. Filters restart at each data gap.
-        Units are user supplied.
-      </p>
+      <></>
       <form
         className="fs-tools"
         onSubmit={(e) => {
@@ -395,8 +392,7 @@ export function Lab({ archive, pick }: Props) {
             {cfg.filter === 'none' ? 'Unfiltered' : cfg.filter + '-pass ' + cfg.cutoff + ' Hz'}
           </h3>
           <p>
-            X = {cfg.x} · Y = {cfg.y}. Regression fits the derived signal against X. Shared inputs can create
-            correlation. {other && 'B uses its full recording. Each trace starts at its own elapsed zero.'}
+            X = {cfg.x} · Y = {cfg.y}. Derived regression {other && 'B: full recording · relative time'}
           </p>
           <div className="xt-scroll">
             <table>
@@ -524,8 +520,7 @@ export function Lab({ archive, pick }: Props) {
             lines={data.map((v) => ({ label: v.label, points: v.scatter }))}
           />
           <p>
-            FFT uses a Hann window after mean removal. The first power-of-two block of the longest continuous
-            segment is used, up to 65,536 pairs. Sampling intervals must stay within 5% of their mean.
+            Hann · continuous samples · 32–65,536 · ≤5% timing variation
           </p>
           {[result, other].map(
             (r, i) =>
@@ -541,7 +536,7 @@ export function Lab({ archive, pick }: Props) {
                       ' Hz · ' +
                       fmt(r.fft.resolution, 5) +
                       ' Hz per bin'
-                    : 'FFT unavailable. Select at least 32 regular, continuous samples.'}
+                    : 'FFT unavailable · ≥32 regular samples'}
                 </p>
               ),
           )}
@@ -604,10 +599,7 @@ export function Navigation({ archive, pick, runways, setRunways, chooseRunway }:
   const elapsed = (i: number) => fmt((archive.samples[i].at - archive.samples[0].at) / 1000, 1) + ' s';
   return (
     <section className="xt">
-      <p>
-        Load a flight plan to compare airborne samples with planned legs. Add airport data for independent
-        runway matching at each recorded takeoff and landing.
-      </p>
+      <></>
       <div className="fs-tools">
         <label>
           X-Plane flight plan
@@ -744,8 +736,7 @@ export function Navigation({ archive, pick, runways, setRunways, chooseRunway }:
                 pick={pick}
               />
               <p>
-                Local projection from the first valid position. Axes use the same distance scale. Straight
-                chart segments connect plan fixes. Distance statistics use great-circle geometry.
+                Local projection · equal scale
               </p>
             </>
           )}
@@ -761,15 +752,10 @@ export function Navigation({ archive, pick, runways, setRunways, chooseRunway }:
                   <button onClick={() => pick(result.worst!)}>Peak {fmt(result.peakM)} m</button>
                 )}
               </p>
-              <p>
-                Great-circle distances to ordered plan legs. One point per {result.skip} samples. Altitude
-                differences use the nearest assigned observation within 1 NM. Zero plan altitudes are treated
-                as unspecified. Check that the plan matches this recording.
-              </p>
+              <small>Great-circle · 1 / {result.skip} samples · ≤1 NM</small>
               {plan.procedures.length > 0 && (
                 <p className="fs-warn">
-                  Procedure labels only · {plan.procedures.join(' · ')}. Geometry between listed fixes omits
-                  procedure turns and restrictions.
+                  Procedure labels only · {plan.procedures.join(' · ')}. Turns / restrictions omitted
                 </p>
               )}
               {result.pairs > 0 && (
@@ -845,8 +831,7 @@ export function Navigation({ archive, pick, runways, setRunways, chooseRunway }:
           <article>
             <h3>Airport and runway events</h3>
             <p>
-              Choose a matched runway to apply it to the analysis panels. Station starts at the displaced
-              threshold. Positive offset is right of course.
+              Station: displaced threshold · right offset positive
             </p>
             {events.length ? (
               <div className="xt-scroll">
@@ -908,8 +893,7 @@ export function Navigation({ archive, pick, runways, setRunways, chooseRunway }:
           <article>
             <h3>Taxi movement</h3>
             <p>
-              Contiguous ground movement between 1 and 30 kt. Includes slow runway movement and possible
-              pushback. Stationary time and gaps are excluded.
+              Ground movement · 1–30 kt
             </p>
             {result.taxi.length ? (
               <div className="xt-scroll">

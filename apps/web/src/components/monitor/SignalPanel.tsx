@@ -1,4 +1,4 @@
-import { Activity, Network, Shield, Smartphone, Wifi } from 'lucide-react';
+import { Network, Shield, Smartphone, Wifi } from 'lucide-react';
 import type { ServerStatus } from '@xplane/shared';
 import { displayValue, percentDeflection } from '../../telemetry/format';
 import { controlTracking, signedPercent } from '../../telemetry/controlTracking';
@@ -15,18 +15,18 @@ export function SignalPanel({ connected, status }: Props) {
   const live = connected && sim.reachable && sim.telemetryFresh;
   const tracking = controlTracking(sim.telemetry, live, sim.nativeArmed);
   return <section className="monitor-card signal-panel">
-    <div className="card-heading"><div><span className="micro-label">DEVICE DIAGNOSTICS</span><h2>Connectivity & input health</h2></div><span className="tag-outline">READ ONLY</span></div>
+    <div className="card-heading"><div><h2>Connectivity & input health</h2></div></div>
     <div className="signal-stack">
-      <Signal title="Monitoring gateway" connected={connected} detail="Secure browser connection" icon={Network}/>
+      <Signal title="Monitoring gateway" connected={connected} detail="WebSocket" icon={Network}/>
       <Signal title="X-Plane telemetry" connected={connected&&sim.reachable} detail={`${sim.transport === 'native' ? 'Native plugin' : 'Legacy UDP'} / ${sim.host}:${sim.port}`} icon={Wifi}/>
-      {sim.transport === 'native' && <Signal title="Native control override" connected={connected && sim.nativeArmed === true} detail={sim.nativeArmed === null ? 'Waiting for plugin status' : sim.nativeArmed ? 'Plugin has accepted the arm request' : 'Plugin is not armed'} icon={Shield}/>}
+      {sim.transport === 'native' && <Signal title="Native control override" connected={connected && sim.nativeArmed === true} detail={sim.nativeArmed === null ? 'Pending' : sim.nativeArmed ? 'Armed' : 'Disarmed'} icon={Shield}/>}
       <Signal title="Mobile controller" connected={connected&&status.armed}
         detail={!status.armed ? 'No controller paired'
-          : status.controlPhase === 'active' ? 'Paired / simulator override confirmed'
-          : status.controlPhase === 'preview' ? 'Paired / monitor-only preview'
-          : status.controlPhase === 'pending' ? 'Paired / awaiting simulator approval'
-          : 'Paired / simulator approval not verified'} icon={Smartphone}/>
-      <Signal title="Simulator control output" connected={sim.outputEnabled} detail={sim.outputEnabled?'Writing enabled by server configuration':'Disabled by server configuration'} icon={Shield}/>
+          : status.controlPhase === 'active' ? 'Paired · active'
+          : status.controlPhase === 'preview' ? 'Paired · preview'
+          : status.controlPhase === 'pending' ? 'Paired · pending'
+          : 'Paired · unverified'} icon={Smartphone}/>
+      <Signal title="Simulator control output" connected={sim.outputEnabled} detail={sim.outputEnabled?'Enabled':'Disabled'} icon={Shield}/>
     </div>
     <div className="diagnostic-grid">
       <div><span>AUTOPILOT SERVOS</span><strong>{sim.telemetry.autopilotServosOn === null ? '---' : sim.telemetry.autopilotServosOn === 1 ? 'ENGAGED' : 'OFF'}</strong></div>
@@ -52,12 +52,13 @@ export function SignalPanel({ connected, status }: Props) {
     </div>
     {sim.transport === 'native' && <div className="diagnostic-grid" aria-label="Native real-time flight loop measurements">
       <div><span>NATIVE FLIGHT LOOP</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.loopHz ?? null) : '---'} <small>HZ</small></strong></div>
+      <div><span>ACKED SEQUENCE</span><strong>{connected?displayValue(sim.nativeDiagnostics?.lastAckSequence??null):'---'}</strong></div>
       <div><span>NATIVE APPLIED FRAMES</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.appliedFrames ?? null) : '---'}</strong></div>
       <div><span>SKIPPED SEQUENCE IDS</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.skippedSequences ?? null) : '---'}</strong></div>
       <div><span>MAX CONTROL GAP</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.maximumInputGapMs ?? null) : '---'} <small>MS</small></strong></div>
       <div><span>MAX NATIVE APPLY</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.maximumApplyUs ?? null) : '---'} <small>US</small></strong></div>
       <div><span>CONTROL AGE</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.controlAgeMs ?? null) : '---'} <small>MS</small></strong></div>
-      <div><span>FEEDBACK RTT</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.feedbackRoundTripMs ?? null) : '---'} <small>MS</small></strong></div>
+      <div><span>FEEDBACK RTT (incl. telemetry)</span><strong>{connected ? displayValue(sim.nativeDiagnostics?.feedbackRoundTripMs ?? null) : '---'} <small>MS</small></strong></div>
     </div>}
     {sim.transport === 'native' && <div className="diagnostic-grid" aria-label="X-Plane actual flight control synchronization">
       <div><span>NATIVE APPLIED COMMAND · R / P</span><strong>{live ? signedPercent(sim.telemetry.nativeCommandRollRatio) : '---'} / {live ? signedPercent(sim.telemetry.nativeCommandPitchRatio) : '---'}</strong></div>
@@ -68,6 +69,6 @@ export function SignalPanel({ connected, status }: Props) {
       <div><span>INPUT / OVERRIDE STATUS</span><strong>{tracking.state === 'matched' ? 'VERIFIED' : tracking.state === 'mismatch' ? 'INPUT DIFFERS' : tracking.state === 'override-lost' ? 'OVERRIDE LOST' : 'NO CHECK'}</strong></div>
     </div>}
     <div className="pilot-input"><div><span>PHONE ROLL</span><strong>{ctl.inputRoll===null?'---':percentDeflection(ctl.inputRoll)}</strong><div className="input-gauge"><i style={{left:`${50+47*(ctl.inputRoll??0)}%`}}/></div></div><div><span>PHONE PITCH</span><strong>{ctl.inputPitch===null?'---':percentDeflection(ctl.inputPitch)}</strong><div className="input-gauge"><i style={{left:`${50+47*(ctl.inputPitch??0)}%`}}/></div></div></div>
-    <div className="signal-note"><Activity size={15}/> Native feedback RTT includes the telemetry reporting interval; it is not pure control latency. Input delta compares the C++-applied frame with joystick readback. Cockpit/final controls can differ due to aircraft linkage and autopilot.</div>
+
   </section>;
 }

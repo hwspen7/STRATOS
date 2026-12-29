@@ -1,0 +1,142 @@
+/* A single canvas per workspace, divided by rules rather than floating cards. */
+.xmc-workbench :is(.xmc-instrument-board,.xmc-spatial-workbench,.xmc-investigation-board) {
+  display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;overflow:hidden;
+  background:var(--wb-panel);border:1px solid var(--wb-line);border-radius:7px;
+}
+.xmc-workbench .xmc-instrument-pair {
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;
+}
+.xmc-workbench .xmc-instrument-section {display:flex;flex-direction:column;padding:12px;min-width:0;min-height:0;overflow:hidden;}
+.xmc-workbench .xmc-instrument-section + .xmc-instrument-section {border-left:1px solid var(--wb-line);}
+.xmc-workbench .xmc-instrument-section h3, .xmc-workbench .xmc-panel-toolbar h3 {font-size:13px;font-weight:600;margin:0 0 10px;letter-spacing:0;color:var(--wb-text);}
+.xmc-workbench .xmc-instrument-section .xpd-pfd {flex:1;min-height:0;height:auto;justify-content:center;padding:0;}
+.xmc-workbench .xmc-instrument-section .xmc-pfd {display:flex;align-items:center;justify-content:center;height:100%;width:100%;min-height:0;max-height:100%;aspect-ratio:auto;}
+.xmc-workbench .xmc-instrument-section .xmc-pfd svg {width:100%;height:100%;max-height:100%;object-fit:contain;}
+.xmc-workbench .xmc-instrument-section .xav-chart {flex:1;min-height:0;}
+.xmc-workbench .xmc-instrument-section .xav-map {flex:1;min-height:90px;height:auto;}
+.xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--wb-line);flex:0 0 auto;}
+.xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) > div {padding:12px;border-right:1px solid var(--wb-line);display:grid;gap:6px;min-width:0;}
+.xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) > div:last-child {border-right:0;}
+.xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) small {font-size:11px;color:var(--wb-muted);}
+.xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) strong {font-size:16px;color:var(--wb-text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.xmc-workbench .xmc-instrument-alerts {display:flex;gap:12px;flex-wrap:wrap;overflow:auto;max-height:85px;padding:10px 12px;border-top:1px solid var(--wb-line);color:#efba72;font-size:11px;}
+.xmc-workbench .xmc-spatial-detail {display:flex;flex:1;min-height:0;min-width:0;overflow:hidden;}
+.xmc-workbench .xmc-panel-toolbar {display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--wb-line);flex:0 0 auto;}
+.xmc-workbench .xmc-panel-toolbar h3 {margin:0 auto 0 0;}
+.xmc-workbench .xmc-panel-toolbar label {display:flex;align-items:center;gap:6px;font-size:11px;color:var(--wb-muted);}
+.xmc-workbench .xmc-panel-toolbar select {background:var(--wb-inset);color:var(--wb-text);border:1px solid var(--wb-line);padding:6px;border-radius:4px;}
+.xmc-workbench .xmc-panel-toolbar input[type=range] {width:90px;}
+.xmc-workbench .xmc-spatial-canvas {background:#15171b;flex:1;min-height:0;overflow:hidden;}
+.xmc-workbench .xmc-spatial-canvas svg {display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;}
+.xmc-workbench .xmc-spatial-canvas svg:active {cursor:grabbing;}
+/* Real system values: one comparison matrix; no unverified electrical/hydraulic topology. */
+.xmc-workbench .xmc-system-matrix {min-height:0;flex:1;border-top:1px solid var(--wb-line);padding:0;}
+.xmc-workbench .xmc-matrix {width:100%;border-collapse:collapse;table-layout:fixed;color:var(--wb-text);font-size:13px;font-variant-numeric:tabular-nums;}
+.xmc-workbench .xmc-matrix :is(th,td) {padding:13px 16px;text-align:left;border-bottom:1px solid var(--wb-line);overflow-wrap:anywhere;}
+.xmc-workbench .xmc-matrix th {font-weight:500;color:var(--wb-muted);}
+.xmc-workbench .xmc-matrix td {font-weight:600;text-align:right;}
+.xmc-workbench .xmc-matrix thead th {background:var(--wb-raised);font-weight:600;color:var(--wb-text);}
+.xmc-workbench .xmc-engine-matrix th:first-child {width:34%;}
+.xmc-workbench .xmc-engine-matrix :is(td,thead th:not(:first-child)) {text-align:center;border-left:1px solid var(--wb-line);}
+.xmc-workbench .xmc-matrix-group th {background:var(--wb-raised);color:var(--wb-text);font-weight:600;}
+.xmc-workbench .xmc-matrix-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:100%;}
+.xmc-workbench .xmc-matrix-section {min-width:0;}
+.xmc-workbench .xmc-matrix-section + .xmc-matrix-section {border-left:1px solid var(--wb-line);}
+.xmc-workbench .xmc-matrix-section h3 {margin:0;padding:12px 16px;background:var(--wb-raised);border-bottom:1px solid var(--wb-line);font-size:13px;letter-spacing:0;}
+.xmc-workbench .xmc-matrix-section th {width:62%;}
+/* Controls remain open. Section titles are not interactive disclosures. */
+.xmc-workbench .xmc-expanded {min-width:0;margin:10px 0;padding:10px 0;border:0;border-top:1px solid var(--wb-line);background:transparent;border-radius:0;}
+.xmc-workbench .xmc-section-heading {color:var(--wb-text);font-weight:600;font-size:12px;letter-spacing:0;margin:0 0 10px;}
+.xmc-workbench .xlf-grid > .xlf-directory,.xmc-workbench .xlf-grid > .xlf-track,.xmc-workbench .xlf-grid > .xlf-sync {border:0;border-radius:0;background:transparent;box-shadow:none;padding:12px;}
+.xmc-workbench .xlf-grid {grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);gap:0;border:1px solid var(--wb-line);border-radius:7px;background:var(--wb-panel);}
+.xmc-workbench .xlf-grid > .xlf-track {border-left:1px solid var(--wb-line);border-right:1px solid var(--wb-line);}
+.xmc-workbench .xlf-grid .xlf-empty {min-height:clamp(180px,45dvh,520px);height:auto;margin:0;}
+.xmc-workbench .xlf-grid .xplan-pair {grid-template-columns:repeat(2,minmax(0,1fr));}
+.xmc-workbench .xlf-grid .xlf-directory .xmc-expanded {border-top:1px solid var(--wb-line);padding:10px 0;}
+.xmc-workbench .xlf .xlf-grid .xinc {border-radius:0;box-shadow:none;border:0;border-top:1px solid var(--wb-line);background:transparent;padding:10px 0;}
+.xmc-workbench .xmc-investigation-toolbar {padding:12px;border-bottom:1px solid var(--wb-line);}
+.xmc-workbench .xmc-investigation-toolbar label {display:flex;align-items:center;gap:8px;}
+.xmc-workbench .xmc-investigation-board .xmc-incident-workspace {flex:1;min-height:0;margin:0;padding:12px;background:transparent;border:0;display:flex;flex-direction:column;overflow:hidden;}
+.xmc-workbench .xmc-incident-workspace .xinc-layout {flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;overflow:auto;}
+.xmc-workbench .xmc-incident-workspace .xinc-layout > div {padding:12px;min-width:0;min-height:0;overflow:auto;}
+.xmc-workbench .xmc-incident-workspace .xinc-layout > div + div {border-left:1px solid var(--wb-line);}
+.xmc-workbench .xmc-incident-workspace .xinc-events {max-height:none;}
+/* Integrated analytics: shared surface, aligned plot and table regions. */
+.xmc-workbench .xmc-performance-grid,.xmc-workbench .xmc-advisory-body {grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--wb-line);border-bottom:1px solid var(--wb-line);align-items:stretch}
+.xmc-workbench .xmc-performance-grid > *,.xmc-workbench .xmc-advisory-body > * {border:0;box-shadow:none;border-radius:0;margin:0;min-width:0;background:transparent;padding:12px;}
+.xmc-workbench .xmc-performance-grid > * + *,.xmc-workbench .xmc-advisory-body > * + * {border-left:1px solid var(--wb-line);}
+.xmc-workbench .xmc-performance-grid > .xmc-advanced-card,.xmc-workbench .xmc-advisory-body > .xmc-system-card {border:0;border-radius:0;background:transparent;}
+.xmc-workbench .xmc-advisory-body .xmc-event-panel svg {flex:1;min-height:220px;}
+.xmc-workbench :is(.systems-summary,.xmc-risk-breakdown,.xmc-pro-kpis,.xmc-stats,.xmc-performance-observations,.eng-summary,.fs-kpi) {display:grid;gap:0;border:1px solid var(--wb-line);border-radius:4px;overflow:hidden;}
+.xmc-workbench :is(.systems-summary,.xmc-risk-breakdown,.xmc-pro-kpis,.xmc-stats,.xmc-performance-observations,.eng-summary,.fs-kpi) > * {background:transparent;border:0;border-right:1px solid var(--wb-line);border-radius:0;box-shadow:none;}
+.xmc-workbench :is(.systems-summary,.xmc-risk-breakdown,.xmc-pro-kpis,.xmc-stats,.xmc-performance-observations,.eng-summary,.fs-kpi) > :last-child {border-right:0;}
+.xmc-workbench .xmc-trend-board {gap:0;border:1px solid var(--wb-line);border-radius:5px;overflow:auto;}
+.xmc-workbench .xmc-trend-lane {border:0;border-bottom:1px solid var(--wb-line);border-radius:0;}
+.xmc-workbench .xmc-trend-lane:last-child {border:0;}
+.xmc-workbench .xmc-performance-observations {display:flex;flex-wrap:wrap;gap:0;}
+.xmc-workbench .xmc-performance-observations > div {flex:1;min-width:150px;}
+.xmc-workbench .xmc-subsystems {gap:0;}
+.xmc-workbench .xmc-subsystems > .xmc-segment {margin-bottom:10px;}
+/* Archive analysis: full-width plot stacks (no isolated orphan charts). */
+.xmc-workbench .xfr-grid,.xmc-workbench .fs-charts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-panel);align-items:stretch;margin:8px 0;}
+.xmc-workbench :is(.xfr-grid,.fs-charts) > * {border:0;border-bottom:1px solid var(--wb-line);border-radius:0;background:transparent;box-shadow:none;min-width:0;margin:0;padding:12px;grid-column:auto;}
+.xmc-workbench :is(.xfr-grid,.fs-charts) > :nth-child(even) {border-left:1px solid var(--wb-line);}
+.xmc-workbench :is(.xfr-grid,.fs-charts) > :last-child:nth-child(odd) {grid-column:1/-1;}
+.xmc-workbench .fs-main .fs-settings {padding:12px 0;border:0;border-block:1px solid var(--wb-line);border-radius:0;background:transparent;}
+.xmc-workbench .fs-settings form {margin-top:0;}
+.xmc-workbench .fs-main > section,.xmc-workbench .eng {min-width:0;}
+.xmc-workbench .xmc-local-scroll {scrollbar-gutter:stable;}
+@container(max-width:760px) {
+ .xmc-workbench .xlf-grid {grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(260px,auto);overflow:auto;}
+ .xmc-workbench .xlf-grid > .xlf-sync,.xmc-workbench .xlf-grid > .xlf-sync:has(.xlf-stop) {grid-column:auto;grid-row:auto;}
+ .xmc-workbench .xlf-grid > .xlf-track {border:0;border-block:1px solid var(--wb-line);}
+ .xmc-workbench :is(.xmc-instrument-readout,.xmc-spatial-values) {grid-template-columns:repeat(3,minmax(0,1fr));}
+ .xmc-workbench .xmc-matrix-pair,.xmc-workbench .xmc-incident-workspace .xinc-layout {grid-template-columns:minmax(0,1fr);}
+ .xmc-workbench .xmc-matrix-section + .xmc-matrix-section {border-left:0;}
+}
+@container(max-width:530px) {
+ .xmc-workbench .xmc-instrument-pair {grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(260px,1fr));overflow:auto;}
+ .xmc-workbench .xmc-instrument-section + .xmc-instrument-section {border-left:0;border-top:1px solid var(--wb-line);}
+ .xmc-workbench :is(.xmc-performance-grid,.xmc-advisory-body,.xfr-grid,.fs-charts) {grid-template-columns:minmax(0,1fr);}
+ .xmc-workbench :is(.xmc-performance-grid,.xmc-advisory-body,.xfr-grid,.fs-charts) > * {border-left:0;}
+ .xmc-workbench .xmc-incident-workspace .xinc-layout {grid-template-columns:minmax(0,1fr);}
+}
+@media(max-height:760px) {
+ .xmc-workbench .xmc-matrix :is(th,td) {padding:8px 12px;}
+}
+/* Dense diagnostic matrix, not a collection of small cards. */
+.xmc-workbench .signal-panel {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;min-width:0;}
+.xmc-workbench .signal-panel .card-heading {grid-column:1/-1;padding:12px;border-bottom:1px solid var(--wb-line);margin:0;}
+.xmc-workbench .signal-panel .signal-stack {grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;border:0;}
+.xmc-workbench .signal-panel .signal-row {margin:0;padding:8px 12px;min-width:0;border-bottom:1px solid var(--wb-line);}
+.xmc-workbench .signal-panel .signal-row:nth-child(odd) {border-right:1px solid var(--wb-line);}
+.xmc-workbench .signal-panel .signal-row:last-child:nth-child(odd) {grid-column:1/-1;}
+.xmc-workbench .signal-panel .diagnostic-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:0;grid-column:1/-1;border:0;}
+.xmc-workbench .signal-panel .diagnostic-grid > div {border:0;border-radius:0;border-bottom:1px solid var(--wb-line);background:transparent;padding:7px 12px;min-height:0;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:10px;grid-column:auto;}
+.xmc-workbench .signal-panel .diagnostic-grid > div:nth-child(odd) {border-right:1px solid var(--wb-line);}
+.xmc-workbench .signal-panel .diagnostic-grid > div:last-child:nth-child(odd) {grid-column:1/-1;border-right:0;}
+.xmc-workbench .signal-panel .diagnostic-grid strong {text-align:right;font-size:12px;white-space:normal;overflow-wrap:anywhere;}
+.xmc-workbench .signal-panel .diagnostic-grid span {font-size:10px;}
+.xmc-workbench .signal-panel .pilot-input {grid-column:1/-1;border:0;}
+.xmc-workbench .xmc-diagnostics .signal-panel .card-heading h2 {font-size:14px;margin:0;}
+.xmc-workbench .xlf .xmc-expanded h3 {font-size:12px;}
+
+/* Keep the primary plan controls in view; only dense overflow stays local. */
+.xmc-workbench .xmc-engine-matrix {height:100%;}
+.xmc-workbench .xlf section.xmc-expanded {
+ background:transparent;border:0;border-top:1px solid var(--wb-line);border-radius:0;padding:7px 0;margin:3px 0;
+}
+.xmc-workbench .xlf-grid .xlf-directory .xmc-expanded {padding:7px 0;margin:3px 0;}
+.xmc-workbench .xplan form.xplan-form,.xmc-workbench .xplan .xplan-form fieldset {gap:7px;}
+.xmc-workbench .xplan .xplan-form label {gap:3px;}
+.xmc-workbench .xplan .xplan-form .xplan-pair {gap:7px;}
+.xmc-workbench .xplan .xplan-form :is(input:not([type=checkbox]),select,textarea) {padding:6px 8px;min-height:29px;font-size:12px;}
+.xmc-workbench .xplan .xplan-form .xmc-section-heading {margin-bottom:6px;}
+.xmc-workbench .xplan .xplan-form .xmc-expanded > .xplan-pair {margin-bottom:5px;}
+.xmc-workbench .xmc-performance-grid > .xmc-advanced-card + .xmc-advanced-card,.xmc-workbench .xmc-advisory-body > .xmc-system-card + .xmc-system-card {border-left:1px solid var(--wb-line);}
+.xmc-workbench .xplan .xplan-form :is(select,input:not([type=checkbox])) {height:30px;}
+.xmc-workbench .xplan .xplan-form > .xlf-start {position:sticky;bottom:0;z-index:2;box-shadow:0 -5px 0 var(--wb-panel);}
+.xmc-workbench .xplan .xplan-form > .xlf-start:disabled {opacity:1;background:var(--wb-raised);color:var(--wb-muted);}
+.xmc-workbench .xlf-grid > .xlf-track {display:flex;flex-direction:column;}
+.xmc-workbench .xlf-grid > .xlf-track > * {flex-shrink:0;}
+.xmc-workbench .xlf-grid > .xlf-track > .xlf-empty {flex:1;min-height:180px;}

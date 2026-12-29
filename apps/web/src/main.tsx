@@ -14,6 +14,7 @@ import './styles/mobile-ground-turn-refinement.css';
 import './styles/mobile-touch-guard.css';
 import './styles/workbench.css';
 import './styles/fixed-workbench.css';
+import './styles/unified-panels.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,

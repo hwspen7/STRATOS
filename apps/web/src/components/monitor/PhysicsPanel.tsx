@@ -50,7 +50,7 @@ export function PhysicsPanel({
   return (
     <div className="xlf-physics">
       {!leg.plannedMission&&<h2>Physics flight</h2>}
-      <p>Automatic landing · low-speed pilot handover · manual runway exit.</p>
+      <p>Automatic landing · manual exit</p>
       {!plan ? (
         <p>{leg.planError ?? 'No matching runway pair.'}</p>
       ) : (
@@ -66,8 +66,8 @@ export function PhysicsPanel({
               </div>
             ))}
           </div>
-          <p>Remain ready to take control after landing. Normal handover occurs before the runway exit.</p>
-          <p>Autonomous · 1× · View only. MCP targets follow XMC guidance. Engines running, AP and A/T off at launch.</p>
+          <p>Pilot handover before exit</p>
+          <p>1× · AP / A/T off at launch</p>
           <div className="xlf-options">
             <label>
               <input
@@ -95,14 +95,14 @@ export function PhysicsPanel({
             </label>
             {fms && canLoad && (
               <p role="alert">
-                This replaces the active flight plan.{' '}
-                {native ? 'LNAV, VNAV and autothrottle require simulator confirmation.' : ''}
+                Replaces active FMS plan.{' '}
+                {native ? 'Native modes require confirmation.' : ''}
               </p>
             )}
-            {!canLoad && !autoDiversion && <footer>Connect the updated plugin to load the FMS.</footer>}
+            {!canLoad && !autoDiversion && <footer>FMS plugin required</footer>}
             {leg.fms && (
-              <details>
-                <summary>{leg.fms.length} route fixes · preview</summary>
+              <section className="xmc-expanded">
+                <h3 className="xmc-section-heading">{leg.fms.length} route fixes · preview</h3>
                 <ol>
                   {leg.fms.map((fix, i) => (
                     <li key={i}>
@@ -110,12 +110,12 @@ export function PhysicsPanel({
                     </li>
                   ))}
                 </ol>
-              </details>
+              </section>
             )}
             {!leg.plannedMission&&<label><input type="checkbox" disabled={t.routeEnvironmentReady!==1} checked={historicalTime} onChange={e=>setHistoricalTime(e.target.checked)} /> Historical departure date / UTC daylight</label>}
             {leg.sceneryCoverage && <footer>Default scenery tiles: {leg.sceneryCoverage.checked-leg.sceneryCoverage.missing.length}/{leg.sceneryCoverage.checked} present. {leg.sceneryCoverage.scope} {leg.sceneryCoverage.missing.slice(0,12).join(' ')}</footer>}
           </div>
-          <p>Line up at the departure threshold or use automatic runway setup if available.</p>
+          <p>Departure threshold required</p>
           {t.routeCapability === 2 && (
             <label>
               <input type="checkbox" checked={setup} onChange={(e) => setSetup(e.target.checked)} />
@@ -125,7 +125,7 @@ export function PhysicsPanel({
           <IncidentEditor record={record} leg={leg} t={t} plan={incident} armed={armed} arm={arm} change={next=>{
             setIncident(next);arm(false);if(next)setNative(false);
           }}/>
-          {autoDiversion&&<p role="alert">Automatic rerouting uses simulator weather and leaves the FMS unchanged. Disable historical weather to start.</p>}
+          {autoDiversion&&<p role="alert">Rerouting requires simulator weather</p>}
           {initialize && <p role="alert">Starting replaces your current simulator flight.</p>}
           {issue && <p role="alert">{issue}</p>}
           <button
@@ -142,7 +142,7 @@ export function PhysicsPanel({
             Fly route
           </button>
           <footer>
-            Experimental · Monitor the flight. Stop requests a pause. No timeline jumps or speed changes.
+            Experimental · stop pauses X-Plane
           </footer>
         </>
       )}
@@ -277,10 +277,7 @@ export function PhysicsReadout({ progress: p, sim }: { progress: RouteProgress; 
         </div>
       ))}
       <footer>
-        Clearance samples the next 12 seconds along the current velocity vector. Terrain samples can be
-        unavailable and exclude traffic. Positive cross track
-        is right of course. Positive vertical error means below guidance. The profile and landing review
-        describe the archive.
+        12 s projected terrain · traffic excluded · right / below positive
       </footer>
     </div>
   );
@@ -337,10 +334,10 @@ export function FlightResult({ report: r }: { report: FlightEvidence }) {
       {r.normalRecovery&&<p>Automatic recovery · {r.normalRecovery.attempts} go-arounds · {r.originalArrival?'original '+r.originalArrival+' → ':''}{r.arrival}{r.normalRecovery.fmsOriginalOnly?' · cockpit FMS original route only':''}{r.normalRecovery.decisions.map(d=>' · '+d.action+' '+d.selected).join('')}</p>}
       {r.flightQuality?.cockpitIntegration&&<p>Cockpit integration · linked-yoke observations {r.flightQuality.cockpitIntegration.linkedYokeSamples} · landing switch array matched {r.flightQuality.cockpitIntegration.landingArrayMatchedSamples}/{r.flightQuality.cockpitIntegration.landingArraySamples} · actual steering samples {r.flightQuality.cockpitIntegration.actualTillerSamples??0} · steering conflict samples {r.flightQuality.cockpitIntegration.tillerConflictSamples}</p>}
       {r.reverseStowConfirmed!=null&&<p>Independent reverser stow · {r.reverseStowConfirmed?'verified':'unconfirmed'}</p>}
-      <details>
-        <summary>
+      <section className="xmc-expanded">
+        <h3 className="xmc-section-heading">
           {r.samples} samples · {r.stages.length} stage changes
-        </summary>
+        </h3>
         <p>
           Peak acknowledgement age {Math.max(r.maxAckMs,feedback?.peakAckAgeMs??0)} ms · {r.terrainSamples} airborne frames with terrain data
         </p>
@@ -372,7 +369,7 @@ export function FlightResult({ report: r }: { report: FlightEvidence }) {
             </li>
           ))}
         </ol>
-      </details>
+      </section>
       {r.gaps.length > 0 && <p role="alert">{r.gaps.join(' · ')}</p>}
       <button type="button" onClick={download}>
         Download flight report

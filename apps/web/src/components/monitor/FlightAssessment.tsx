@@ -50,7 +50,7 @@ export function FlightAssessment({status,live,history}:{status:ServerStatus;live
  const t=status.simulator.telemetry;
  const items=assessFlight(status,live,history);
  return <section className="monitor-card monitor-assessment">
-  <div className="card-heading"><div><span className="micro-label">SITUATION AWARENESS / SOURCE-GROUNDED</span><h2>Current aircraft state</h2><p className="chart-subtitle">Operational interpretation of live values, not certified flight warnings</p></div><span className="tag-outline">{live?`${t.aircraftIcao??'AIRCRAFT'} · ${status.simulator.transport??'SIM'}`:'NO TELEMETRY'}</span></div>
+  <div className="card-heading"><div><span className="micro-label">SITUATION AWARENESS / SOURCE-GROUNDED</span><h2>Current aircraft state</h2></div><span className="tag-outline">{live?`${t.aircraftIcao??'AIRCRAFT'} · ${status.simulator.transport??'SIM'}`:'NO TELEMETRY'}</span></div>
   <div className="monitor-assessment-grid">{items.map(item=><div key={item.name} className={`monitor-assessment-item ${item.status}`}><span>{item.name}</span><strong>{item.state}</strong><p>{item.detail}</p></div>)}</div>
   <div className="monitor-quick-readouts">
     <div><small>HEADING</small><strong>{live?normalizedHeading(t.headingDegrees):'---'}°</strong></div>
@@ -68,11 +68,11 @@ const metrics:[keyof FlightTelemetry,string,string,number][]=[
 ];
 export function EngineSystems({t,live}:{t:FlightTelemetry;live:boolean}) {
  const rows=[{name:'ENGINE 1',keys:['n1LeftPercent','n2LeftPercent','egtLeftC','fuelFlowLeftKgS','oilPressureLeftPsi'] as const},{name:'ENGINE 2',keys:['n1RightPercent','n2RightPercent','egtRightC','fuelFlowRightKgS','oilPressureRightPsi'] as const}];
- return <section className="monitor-card monitor-engines"><div className="card-heading"><div><span className="micro-label">POWERPLANT / LIVE READBACK</span><h2>Engine condition & fuel flow</h2><p className="chart-subtitle">Values are descriptive. No aircraft-independent engine limit is assumed.</p></div><span className="tag-outline">ENGINE CHANNELS 1 / 2</span></div>
+ return <section className="monitor-card monitor-engines"><div className="card-heading"><div><span className="micro-label">POWERPLANT / LIVE READBACK</span><h2>Engine condition & fuel flow</h2></div><span className="tag-outline">ENGINE CHANNELS 1 / 2</span></div>
  <div className="monitor-engine-grid">{rows.map(engine=><div className="monitor-engine" key={engine.name}><h3>{engine.name}</h3>{engine.keys.map((k,i)=>{
    const label=metrics[i][1],unit=metrics[i][2];
    const raw=live?t[k]:null;
    const value=raw===null?'---':displayValue(k.startsWith('fuelFlow')?raw*3600:raw,metrics[i][3]);
    return <div className="monitor-engine-row" key={k}><span>{label}</span><strong>{value} <small>{unit}</small></strong>{(i<2&&raw!==null)&&<div className="monitor-engine-meter"><i style={{width:`${Math.max(0,Math.min(100,raw))}%`}}/></div>}</div>;
-  })}</div>)}</div><p className="data-footnote">Displayed fuel flow converts simulator kg/s to kg/h. Unsupported engine measurements remain unavailable; two channels do not imply exactly two installed engines.</p></section>;
+  })}</div>)}</div></section>;
 }

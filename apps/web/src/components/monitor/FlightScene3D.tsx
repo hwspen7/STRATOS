@@ -33,7 +33,7 @@ export function FlightScene3D({samples,index}:{samples:FlightSample[];index:numb
   const [az,setAz]=useState(35),[el,setEl]=useState(30),[zoom,setZoom]=useState(3),[ex,setEx]=useState(1),[error,setError]=useState('');
   useEffect(()=>{
     const c=canvas.current;if(!c||!model)return;
-    const gl=c.getContext('webgl',{antialias:true,depth:true});if(!gl){setError('WebGL unavailable. Switch to 2D or projection.');return;}
+    const gl=c.getContext('webgl',{antialias:true,depth:true});if(!gl){setError('WebGL unavailable');return;}
     const buffers:WebGLBuffer[]=[];let program:WebGLProgram|null=null;
     const cleanup=()=>{draw.current=null;for(const b of buffers)gl.deleteBuffer(b);if(program)gl.deleteProgram(program);};
     try{
@@ -72,8 +72,8 @@ export function FlightScene3D({samples,index}:{samples:FlightSample[];index:numb
     return cleanup;
   },[model]);
   useEffect(()=>{if(samples[index])draw.current?.(samples[index],az,el,zoom,ex);},[model,samples,index,az,el,zoom,ex]);
-  if(!model)return <article><h3>3D scene unavailable</h3><p>Position and altitude are required.</p></article>;
+  if(!model)return <article><h3>3D scene unavailable</h3><p>Position / altitude unavailable</p></article>;
   return <article><h3>3D flight reconstruction</h3><canvas ref={canvas} style={{width:'100%',height:350,touchAction:'none'}} aria-label="Interactive WebGL flight path" onPointerDown={e=>{drag.current={x:e.clientX,y:e.clientY};e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(!drag.current)return;const dx=e.clientX-drag.current.x,dy=e.clientY-drag.current.y;drag.current={x:e.clientX,y:e.clientY};setAz(a=>(a+dx*.4+360)%360);setEl(a=>Math.max(-80,Math.min(80,a+dy*.4)));}} onPointerUp={()=>{drag.current=null;}} onPointerCancel={()=>{drag.current=null;}} onWheel={e=>setZoom(z=>Math.max(.5,Math.min(12,z*Math.exp(-e.deltaY*.002))))}/>
     {error&&<p role="alert">{error}</p>}<div className="xfr-toolbar"><label>Azimuth <input type="range" min="0" max="360" value={az} onChange={e=>setAz(+e.target.value)}/></label><label>Elevation <input type="range" min="-80" max="80" value={el} onChange={e=>setEl(+e.target.value)}/></label><label>Zoom <input type="range" min=".5" max="12" step=".1" value={zoom} onChange={e=>setZoom(+e.target.value)}/></label><label>Vertical scale <select value={ex} onChange={e=>setEx(+e.target.value)}>{[1,2,5,10,25].map(x=><option key={x} value={x}>{x}×</option>)}</select></label><button onClick={()=>{setAz(35);setEl(30);setZoom(3);setEx(1);}}>Reset camera</button></div>
-    <p>Perspective GPU scene · azimuthal geographic projection · relative MSL height · aircraft glyph enlarged for visibility · ground grid is a reference plane, not terrain.</p></article>;
+    <p>Relative MSL · reference plane</p></article>;
 }

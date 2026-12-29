@@ -18,13 +18,14 @@ describe('simulator spatial monitor geometry', () => {
     expect(pts[0].x).toBe(0);
     expect(pts[1].y).toBeCloseTo(1.11195,4);
     expect(pts[1].z).toBeCloseTo(1,3);
+    expect(toTrackScene(pts[1],2).z).toBeCloseTo(2,3);
   });
   it('keeps paths continuous across the international date line', () => {
     const pts=toLocalTrack([{latitude:0,longitude:179.99,altitudeFeet:1000,at:1},{latitude:0,longitude:-179.99,altitudeFeet:1000,at:2}]);
     expect(pts[1].x).toBeCloseTo(2.2239,3);
   });
   it('uses common kilometre units for the 3D track projection', () => {
-    const scene=toTrackScene({x:2,y:3,z:250},2);
+    const scene=toTrackScene({x:2,y:3,z:.25},2);
     expect(scene).toEqual({x:2,y:3,z:0.5});
   });
   it('does not project missing heights and keeps finite camera output', () => {

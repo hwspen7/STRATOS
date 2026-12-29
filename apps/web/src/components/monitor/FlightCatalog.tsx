@@ -99,8 +99,7 @@ export function FlightCatalog({
         </button>
       ) : confirm ? (
         <div role="alert">
-          Download worldwide ADS-B traces for {day}? Several GB of network traffic and local disk space per
-          day. Saved flights remain searchable offline.
+          Index {day}? Several GB download / disk space.
           <button type="button" disabled={disabled} onClick={() => search('index')}>
             Download and index
           </button>
@@ -113,13 +112,9 @@ export function FlightCatalog({
           Index worldwide archive for this day
         </button>
       )}
-      <details>
-        <summary>Online flight numbers · optional</summary>
-        <footer>
-          Uses your server’s Flightradar24 subscription. Use an IATA flight number or callsign, airline ICAO
-          and airport codes. Search and opening a result can consume credits. Ground coverage is unverified.
-          Clear the takeoff and landing filter to use this option.
-        </footer>
+      <section className="xmc-expanded">
+        <h3 className="xmc-section-heading">Online flight numbers · optional</h3>
+        <small>Flightradar24 · may use credits</small>
         <button
           type="button"
           disabled={disabled || pending || running || complete}
@@ -127,7 +122,7 @@ export function FlightCatalog({
         >
           Search online · up to 30
         </button>
-      </details>
+      </section>
       {job && (
         <div className="xc-job" role="status">
           <b>
@@ -156,7 +151,7 @@ export function FlightCatalog({
               <p>
                 {c.online
                   ? 'No matching flight summaries.'
-                  : 'No local match. Index a day, clear the date to search saved days, or broaden the filters.'}
+                  : 'No local match'}
               </p>
             )}
             <div className="xlf-results">
@@ -210,8 +205,7 @@ export function FlightCatalog({
         )
       )}
       <footer>
-        Airport matches use observed endpoints. Approximate flight numbers use callsign prefixes. Search the
-        callsign for operational aliases. <a href="https://ourairports.com/data/">OurAirports</a> ·{' '}
+        <a href="https://ourairports.com/data/">OurAirports</a> ·{' '}
         <a href="https://openflights.org/data.php">OpenFlights</a> · ODbL
       </footer>
     </form>

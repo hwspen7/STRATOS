@@ -107,6 +107,6 @@ export function TelemetryTrends({ history, telemetry, live, events }: { history:
     <div className="xmc-trend-board" style={{ gridTemplateRows: `repeat(${lanes.length}, minmax(0, 1fr))` }}>
       {lanes.map((lane, i) => <TrendPlot key={lane.id} lane={lane} points={visible} first={first} end={end} focusAt={focus} setFocus={setFocus} timeAxis={i === lanes.length - 1} references={lane.id === 'airspeed' ? references : []} events={events}/>)}
     </div>
-    <div className="xmc-trend-footer"><span>{visible.length.toLocaleString()} samples · {focus === null ? (live ? 'Latest' : 'Last received') : new Date(focus).toLocaleTimeString('en-US', {hour12:false})}</span><span>Observed data · no interpolation · advisory event markers</span></div>
+    <div className="xmc-trend-footer"><span>{visible.length.toLocaleString()} samples · {focus === null ? (live ? 'Latest' : 'Last received') : new Date(focus).toLocaleTimeString('en-US', {hour12:false})}</span><span>Observed · gaps preserved</span></div>
   </section>;
 }

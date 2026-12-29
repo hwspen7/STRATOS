@@ -88,7 +88,7 @@ function Profile({ r, cursor, pick }: { r: Review; cursor: number; pick: (i: num
         <line x1={x(cursor)} x2={x(cursor)} y1="10" y2="150" stroke="white" strokeDasharray="4 3" />
       </svg>
       <small>
-        Click to inspect a time. Display sampled for readability. Calculations use every valid observation.
+        Select sample
       </small>
     </article>
   );
@@ -239,24 +239,21 @@ export function EngineeringReview({
       {(r.unmarked || !r.complete || r.integrity !== 'verified' || r.segment) && (
         <p className="eng-warn">
           {r.unmarked
-            ? 'Legacy archive. Verify manually that external path control was off before interpreting sensor values. '
+            ? 'Legacy source unverified '
             : ''}
-          {!r.complete ? 'Recording is incomplete. ' : ''}
+          {!r.complete ? 'Incomplete ' : ''}
           {r.integrity !== 'verified' ? 'Checksum unverified. ' : ''}
-          {r.segment ? 'Only the selected time interval is included. ' : ''}
+          {r.segment ? 'Selected interval ' : ''}
         </p>
       )}
       {!r.driven && r.modes.includes('physics') && (
         <p>
-          {r.identity?.callsign} · Physics flight · {pct(q.paired, r.samples)} of samples match a route
-          reference. Flight vs route compares positions at the same route progress. Flight performance comes
-          from X-Plane.
+          {r.identity?.callsign} · Physics flight · {pct(q.paired, r.samples)} route matched
         </p>
       )}
       {r.driven && (
         <p className="eng-warn">
-          {r.identity?.callsign} · Comparing acknowledged commands with simulator readback. Time between
-          frames can contribute to the error. Air data, load, fuel and landing assessments are suppressed.
+          {r.identity?.callsign} · External path · geometry / command readback only
         </p>
       )}
       <div className="eng-summary">
@@ -291,9 +288,7 @@ export function EngineeringReview({
           coverage {pct(q.flagSamples, r.samples)}
         </p>
         <small>
-          A dash means insufficient evidence. Statistics use available samples. Distance and fuel are partial
-          totals across continuous intervals only. Times use the capture clock. Fuel and rate estimates assume
-          normal simulator speed.
+          Partial continuous totals · 1× · capture clock
         </small>
       </article>
       <article>
@@ -362,13 +357,12 @@ export function EngineeringReview({
             {b.quality.gaps} breaks.{' '}
             {geometry
               ? 'Matched by distance flown.'
-              : 'Compare like flight segments. Differences are unnormalized A − B.'}
+              : 'Unnormalized A − B'}
           </p>
         )}
         {routeMode && !geometry && (
           <p>
-            Choose another continuous flight on the same route. This method accepts a simulator recording and
-            a synchronized external path. It requires complete positions over at least 1 km.
+            Same route · ≥1 km continuous positions
           </p>
         )}
         {geometry && (
@@ -382,7 +376,7 @@ export function EngineeringReview({
               relative to start).
             </p>
             <p>
-              101 stations at equal fractions of path length. Horizontal RMS {fmt(geometry.horizontalRmsM)} m
+              101 normalized stations · Horizontal RMS {fmt(geometry.horizontalRmsM)} m
               · Vertical RMS {fmt(geometry.verticalRmsFt)} ft ({geometry.verticalPairs} pairs) · Largest
               separation{' '}
               {jump(
@@ -439,7 +433,7 @@ export function EngineeringReview({
             </table>
             <p>
               Route distances A {fmt(geometry.lengthA / 1852)} NM · B {fmt(geometry.lengthB / 1852)} NM.
-              Separation at equal progress is descriptive and can include different route lengths.
+              Equal progress · unequal lengths possible
             </p>
           </>
         )}
@@ -489,8 +483,7 @@ export function EngineeringReview({
           </tbody>
         </table>
         <small>
-          Specific energy uses true airspeed and MSL altitude. Control errors compare joystick readback with
-          native commands. Rates from successive samples are sensitive to noise.
+          Energy: TAS / MSL · command vs joystick
         </small>
       </article>
       <article>
@@ -531,9 +524,7 @@ export function EngineeringReview({
             <h3>Approach review · 1,000 and 500 ft AGL</h3>
             <Settings value={limits} onChange={setLimits} />
             <p>
-              First observed sample after each downward crossing. Review settings are adjustable simulator
-              heuristics. A missing IAS target gives a partial result. NAV1 indications require separate
-              signal validation.
+              Heuristic gates · NAV1 unverified
             </p>
             {r.gates.length ? (
               <table>
@@ -582,8 +573,7 @@ export function EngineeringReview({
           <article>
             <h3>Departure and touchdown · {runway?.name || 'Runway not selected'}</h3>
             <p>
-              Set runway geometry in Takeoff &amp; Landing. Distances use the aircraft reference point.
-              Positive crosswind comes from the right. Pitch onset is an estimated rotation or flare cue.
+              Aircraft reference point · estimated pitch onset
             </p>
             {r.contacts.length ? (
               <>

@@ -8,9 +8,9 @@ export const emptyPlan = {
 };
 export type PlanDraft=typeof emptyPlan;
 const modes={
-  procedure:['Published procedures + airways','Uses local SID, airway, STAR and approach data. Unsupported procedures stop planning.'],
-  airway:['Airways + synthetic terminals','Uses local airways with generated departure and arrival paths.'],
-  geometry:['Synthetic geometry','Generates the entire path without airway or procedure checks.'],
+  procedure:['Published procedures + airways'],
+  airway:['Airways + synthetic terminals'],
+  geometry:['Synthetic geometry'],
 };
 export function planIssue(d:PlanDraft){
   const airport=/^[A-Z0-9]{4}$/,runway=/^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
@@ -40,7 +40,7 @@ type Props={draft:PlanDraft;change:(next:PlanDraft)=>void;generate:()=>void;busy
   paired:boolean;connected:boolean;error:string;ready:boolean};
 const upper=(v:string)=>v.trim().toUpperCase();
 export function FlightPlanner({draft:d,change,generate,busy,pending,paired,connected,error,ready}:Props){
-  const issue=!connected?'Connect to the server to plan a flight.':!paired?'Enter the server pairing code.':planIssue(d);
+  const issue=!connected?'Server offline':!paired?'Pairing required':planIssue(d);
   const pair=(label:string,airport:'origin'|'destination'|'alternate',rwy:'departureRunway'|'arrivalRunway'|'alternateRunway')=>
     <div className="xplan-pair">
       <label>{label} ICAO<input value={d[airport]} maxLength={4} placeholder={airport==='origin'?'RJTT':airport==='destination'?'RJBB':'ICAO'}
@@ -52,16 +52,14 @@ export function FlightPlanner({draft:d,change,generate,busy,pending,paired,conne
     <fieldset disabled={busy}>
       {pair('Departure','origin','departureRunway')}
       {pair('Arrival','destination','arrivalRunway')}
-      <details><summary>Alternate airport {d.alternate||d.alternateRunway?'· '+d.alternate+' '+d.alternateRunway:'(optional)'}</summary>
-        {pair('Alternate','alternate','alternateRunway')}</details>
+      <section className="xmc-expanded"><h3 className="xmc-section-heading">Alternate airport {d.alternate||d.alternateRunway?'· '+d.alternate+' '+d.alternateRunway:'(optional)'}</h3>
+        {pair('Alternate','alternate','alternateRunway')}</section>
       <label>Navigation mode<select value={d.navigationMode} onChange={e=>change({...d,navigationMode:e.target.value as PlanDraft['navigationMode']})}>
         {Object.entries(modes).map(([value,[name]])=><option key={value} value={value}>{name}</option>)}
       </select></label>
-      <p>{modes[d.navigationMode][1]}</p>
       {d.navigationMode!=='geometry'&&<label>Cruise altitude (ft)<input type="number" min={8000} max={34000} step={1} value={d.cruiseAltitude}
         onChange={e=>change({...d,cruiseAltitude:e.target.value})}/></label>}
-      {d.navigationMode==='procedure'&&<details><summary>Procedures &amp; route import</summary>
-        <p>Leave blank for automatic selection.</p>
+      {d.navigationMode==='procedure'&&<section className="xmc-expanded"><h3 className="xmc-section-heading">Procedures &amp; route import</h3>
         {(['sid','star','approach'] as const).map(key=>{
           const transition=(key+'Transition') as 'sidTransition'|'starTransition'|'approachTransition';
           const name=key==='approach'?'Approach':key.toUpperCase();
@@ -72,11 +70,11 @@ export function FlightPlanner({draft:d,change,generate,busy,pending,paired,conne
               onChange={e=>change({...d,procedures:{...d.procedures,[transition]:upper(e.target.value)}})}/></label>
           </div>;
         })}
-        <label>Enroute flight plan<textarea rows={4} maxLength={16384} placeholder="Paste .fms 1100 or FIX AIRWAY FIX …" value={d.procedures.enroute}
+        <label>Enroute flight plan<textarea rows={2} maxLength={16384} placeholder="Paste .fms 1100 or FIX AIRWAY FIX …" value={d.procedures.enroute}
           onChange={e=>change({...d,procedures:{...d.procedures,enroute:e.target.value}})}/></label>
-      </details>}
+      </section>}
       <label className="xplan-check"><input type="checkbox" checked={d.terrain} onChange={e=>change({...d,terrain:e.target.checked})}/>Require local DEM terrain check</label>
-      {d.terrain&&<p>Requires local HGT files in XMC_TERRAIN_ROOT.</p>}
+      {d.terrain&&<small>Local HGT · XMC_TERRAIN_ROOT</small>}
     </fieldset>
     {error?<p role="alert">{error}</p>:issue&&!busy?<p role="status">{issue}</p>:null}
     <button type="submit" className="xlf-start" disabled={busy||!!issue}><Route size={16}/>{pending?'Generating route…':ready?'Regenerate route':'Generate route'}</button>
@@ -87,6 +85,6 @@ export function PlanPreview({draft:d,pending,error}:{draft:PlanDraft;pending:boo
     <div><span><PlaneTakeoff size={22}/><b>{d.origin||'••••'}</b>{d.departureRunway||'Departure'}</span>
       <ArrowRight size={22}/><span><PlaneLanding size={22}/><b>{d.destination||'••••'}</b>{d.arrivalRunway||'Arrival'}</span></div>
     <b>{pending?'Generating route…':error?'Route unavailable':'Route preview'}</b>
-    <span>{pending?'Checking the selected navigation data.':error?'Review the planning error and try again.':'Choose your runways and navigation mode, then generate a route to review it here.'}</span>
+
   </div>;
 }

@@ -66,13 +66,8 @@ export function IncidentArchive({
   }
   const builtIn = incidentCases.includes(record);
   return (
-    <details
-      className="xinc xinc-archive"
-      onToggle={(e) => {
-        if (!e.currentTarget.open) play(false);
-      }}
-    >
-      <summary>Accident reconstruction · B738</summary>
+    <section className="xinc xinc-archive xmc-incident-workspace">
+      <h3 className="xmc-section-heading">Accident reconstruction · B738</h3>
       <div className="xinc-layout">
         <div>
           <small>INVESTIGATION TIMELINE · READ ONLY</small>
@@ -88,11 +83,8 @@ export function IncidentArchive({
             ))}
           </select>
           {source(record)}
-          <p>{record.notes}</p>
-          <p>
-            ~ denotes an approximate time. Only documented events are shown. Playback here never controls
-            X-Plane.
-          </p>
+
+          <small>Read only · ~ approximate</small>
           <label>
             Import JSON
             <input
@@ -187,13 +179,10 @@ export function IncidentArchive({
               Load simulated case route
             </button>
           )}
-          <p>
-            {builtIn ? 'Enter the pairing code below to load a modeled route. ' : ''}For a different route,
-            select a B738 leg and choose Historical reconstruction under Physics flight.
-          </p>
+
         </div>
       </div>
-    </details>
+    </section>
   );
 }
 export function incidentIssue(plan: IncidentPlan | undefined, t: FlightTelemetry) {
@@ -372,7 +361,7 @@ function TriggerField({
           </select>
           {num('Delay · s', t.delay, 0, 86400, (delay) => change({ ...t, delay }))}
           {t.when === 'response' && (
-            <p>Waits indefinitely without a matching independent signal. No secondary failure is inferred.</p>
+            <p>Independent signal required</p>
           )}
         </>
       ) : t.kind === 'area' ? (
@@ -433,12 +422,9 @@ function ScheduleTools({
     /* Keep incomplete edits on screen. */
   }
   return (
-    <details>
-      <summary>Scenario templates and saved schedules</summary>
-      <p>
-        Loading replaces the event list and clears arming and automatic rerouting. Templates describe simulated
-        events only.
-      </p>
+    <section className="xmc-expanded">
+      <h3 className="xmc-section-heading">Scenario templates and saved schedules</h3>
+      <small>Replaces schedule · disarms</small>
       <select aria-label="Scenario template" value={preset} onChange={(e) => setPreset(+e.target.value)}>
         {failureTemplates.map(({ title }, i) => (
           <option key={title} value={i}>
@@ -487,7 +473,7 @@ function ScheduleTools({
         Export selector availability
       </a>
       {error && <p role="alert">{error}</p>}
-    </details>
+    </section>
   );
 }
 export function IncidentEditor({
@@ -544,7 +530,6 @@ export function IncidentEditor({
                 {maxEvents} events
               </p>
               <ScheduleTools plan={plan} change={change} telemetry={t} />
-              <p>Availability describes writable, clear selectors. The aircraft may not model every effect.</p>
               <label>
                 <input
                   type="checkbox"
@@ -556,10 +541,9 @@ export function IncidentEditor({
               </label>
               <p>
                 {plan.automaticDiversion
-                  ? 'Experimental · may replace the guidance route.'
-                  : 'Advisory only · the original route stays active.'}{' '}
-                Airport scoring uses local wind and runway geometry. Terrain clearance, runway closures and
-                traffic are unverified.
+                  ? 'Experimental · reroute'
+                  : 'Advisory only'}{' '}
+                Terrain / closures / traffic unverified
               </p>
               {events.map((ev, i) => {
                 const patch = (value: Partial<typeof ev>) =>
@@ -615,7 +599,7 @@ export function IncidentEditor({
           ) : (
             <>
               {source(record)}
-              <p>{record.notes}</p>
+
               {record.points
                 .filter((v) => v.channel != null)
                 .map((v) => (
@@ -633,14 +617,12 @@ export function IncidentEditor({
                 leg.route?.destination.split(' ')[0] !== record.destination
                   ? 'Different route. '
                   : ''}
-                Hypothetical run on {leg.route?.origin} → {leg.route?.destination}. The selected route
-                determines the destination. Events beyond landing will remain pending.
+                Hypothetical run on {leg.route?.origin} → {leg.route?.destination}. Events after landing remain pending.
               </p>
             </>
           )}
           <p>
-            Triggers start at takeoff roll and stay active until stop. Guidance uses simulator feedback. Arrival
-            taxi and native AP are disabled.
+            Triggers: takeoff roll → stop · AP / arrival taxi disabled
           </p>
           <label>
             <input type="checkbox" checked={armed} onChange={(e) => arm(e.target.checked)} />
@@ -670,23 +652,23 @@ export function IncidentStatus({ report: r }: { report: IncidentReport }) {
             T+{clock(d.at)} · {d.reason}
           </p>
           {d.candidates.length ? (
-            <details>
-              <summary>Ranked runways · local wind estimate</summary>
+            <section className="xmc-expanded">
+              <h3 className="xmc-section-heading">Ranked runways · local wind estimate</h3>
               {d.candidates.map((c) => (
                 <p key={c.runway}>
                   {c.runway} · {c.distanceKm.toFixed(1)} km route · {Math.round(c.lengthM)} m runway · crosswind{' '}
                   {c.crosswindKt?.toFixed(1) ?? '—'} kt · tailwind {c.tailwindKt?.toFixed(1) ?? '—'} kt
                 </p>
               ))}
-            </details>
+            </section>
           ) : (
-            <p role="alert">No suitable runway in the search area. Current guidance retained.</p>
+            <p role="alert">No suitable runway · guidance retained</p>
           )}
         </div>
       ))}
       {r.checklist && (
-        <details open>
-          <summary>Automated simulator checks</summary>
+        <section className="xmc-expanded">
+          <h3 className="xmc-section-heading">Automated simulator checks</h3>
           {r.checklist.map((c) => (
             <p key={c.name} role={c.status === 'warning' ? 'alert' : undefined}>
               <strong>
@@ -695,7 +677,7 @@ export function IncidentStatus({ report: r }: { report: IncidentReport }) {
               · {c.detail}
             </p>
           ))}
-        </details>
+        </section>
       )}
       {r.events.map((e) => (
         <div key={e.channel} className="xinc-event">

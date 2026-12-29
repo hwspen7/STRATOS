@@ -23,7 +23,7 @@ export function GroundTrack({history}: { history: HistoryPoint[] }) {
   const plot = useMemo(() => projectTrack(history), [history]);
   const latest = plot?.points[plot.points.length-1];
   return <section className="monitor-card trend-card">
-    <div className="card-heading"><div><span className="micro-label">POSITION HISTORY / LOCAL PROJECTION</span><h2>Ground track <em>/ 2D</em></h2><p className="chart-subtitle">Relative movement from GPS coordinates</p></div><span className="chart-unit">{plot?.range??'METERS'}</span></div>
+    <div className="card-heading"><div><span className="micro-label">POSITION HISTORY / LOCAL PROJECTION</span><h2>Ground track <em>/ 2D</em></h2></div><span className="chart-unit">{plot?.range??'METERS'}</span></div>
     <div className="chart-plot"><svg viewBox="0 0 600 191" role="img" aria-label="Aircraft ground track from simulator latitude and longitude" preserveAspectRatio="none">
       {[0,1,2,3,4].map(i => <g key={i}><path d={`M${47+i*133.5} 16 V164`} stroke="#25445c" strokeDasharray="3 7"/><path d={`M47 ${16+i*37} H581`} stroke="#25445c" strokeDasharray="3 7"/></g>)}
       {plot ? <><polyline points={plot.points.map(p=>`${p.x},${p.y}`).join(' ')} stroke="#6bbfe9" strokeWidth="2.8" fill="none" strokeLinejoin="round"/><circle cx={latest!.x} cy={latest!.y} r="5" fill="#eac27b" stroke="#fff" strokeWidth="1"/></> : <text x="300" y="95" fontSize="14" fill="#7895ac" textAnchor="middle">AWAITING POSITION HISTORY</text>}

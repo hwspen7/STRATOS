@@ -42,14 +42,14 @@ export function SystemsHealth({ status, connected }: Props) {
 
     <div className="systems-summary">
       <div className="systems-risk"><span>ADVISORY RISK</span><strong>{metric(risk)}</strong><small>0–100 / heuristic</small></div>
-      <div><span>ACTIVE ADVISORIES</span><strong>{mask === null ? '---' : active.length}</strong><small>3 samples to assert; gear 30 / 5 to clear</small></div>
-      <div><span>ADVISORIES RAISED</span><strong>{metric(t.nativeEventCount)}</strong><small>Since native analyzer reset</small></div>
+      <div><span>ACTIVE ADVISORIES</span><strong>{mask === null ? '---' : active.length}</strong></div>
+      <div><span>ADVISORIES RAISED</span><strong>{metric(t.nativeEventCount)}</strong></div>
       <div><span>ROLL RMS</span><strong>{metric(t.nativeBankRmsDegrees, '°', 1)}</strong><small>Trailing 30 seconds</small></div>
-      <div><span>AIRSPEED TREND</span><strong>{metric(t.nativeIasTrendKtMin, ' kt/min', 1)}</strong><small>10+ seconds observed</small></div>
-      <div><span>ALTITUDE TREND</span><strong>{metric(t.nativeAltitudeTrendFpm, ' ft/min')}</strong><small>10+ seconds observed</small></div>
+      <div><span>AIRSPEED TREND</span><strong>{metric(t.nativeIasTrendKtMin, ' kt/min', 1)}</strong><small>≥10 s</small></div>
+      <div><span>ALTITUDE TREND</span><strong>{metric(t.nativeAltitudeTrendFpm, ' ft/min')}</strong><small>≥10 s</small></div>
     </div>
     {mask === null ? <div className="systems-quiet">{driven?'Advisories suspended during external path control.':'Native advisory data unavailable.'}</div>
-      : active.length === 0 ? <div className="systems-quiet"><ShieldCheck size={18}/> No active advisories based on available sensors.</div>
+      : active.length === 0 ? <div className="systems-quiet"><ShieldCheck size={18}/> No active advisories</div>
       : <div className="systems-active">{ALERTS.map((item, index) => mask & (1 << index) ?
         <div key={item.label} className={`systems-alert ${item.severity}`}><AlertTriangle size={17}/>
           <span><strong>{item.label}</strong><small>{item.group} · {item.severity.toUpperCase()}</small></span></div> : null)}</div>}
@@ -59,7 +59,7 @@ export function SystemsHealth({ status, connected }: Props) {
       <div className="xmc-advisory-log">
     <div className="systems-events-head"><div><strong>Event log</strong><small>Server-session transitions</small></div>
       <button type="button" onClick={download} disabled={!events.length}><Download size={15}/> Export CSV</button></div>
-    {events.length === 0 ? <div className="systems-quiet"><Activity size={16}/> No advisory changes reported by the server during this session.</div>
+    {events.length === 0 ? <div className="systems-quiet"><Activity size={16}/> No events</div>
       : <div className="systems-events">{events.map(e => <div key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time>
         <span className={e.event === 'raised' ? 'event-raised' : 'event-cleared'}>{e.event.toUpperCase()}</span><span>{ALERTS[e.flag]?.label ?? 'Unknown advisory'}</span></div>)}</div>}
       </div>

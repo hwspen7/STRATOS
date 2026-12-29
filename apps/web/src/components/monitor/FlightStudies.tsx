@@ -16,21 +16,6 @@ const time = (ms: number) =>
     .join(':') +
   '.' +
   String(Math.floor(ms % 1000)).padStart(3, '0');
-const notes = [
-  'Select a time to inspect the same sample in every panel and replay. Statistics use all valid samples, plots retain bucket extrema. Gaps break integration.',
-  'Reference speeds come from the aircraft. These margins describe the recorded envelope. They do not predict a stall or account for every configuration.',
-  'Local X, Y and Z use simulator coordinates. Moment slopes are observational. Mode estimates require a contiguous airborne window with servos off, steady cadence, at least 64 samples and two oscillations. Select a short maneuver.',
-  'Second-order rate models use two past rates and a previous input when excited. Fit is in-sample. Step response describes native command to joystick readback. See Flight Control Engineering in replay for spectra.',
-  'Energy height uses true airspeed. Approach reference uses runway geometry, AGL and target IAS scaled by the local TAS/IAS ratio. Terrain affects the residual. Climb power share is a proxy affected by kinetic energy and wind.',
-  'Distances span observed ground movement above 5 kt through liftoff. Rotation is estimated from pitch rate. Select a departure window to isolate acceleration.',
-  'Final descent from 1,000 ft AGL to the selected threshold height. Short level-offs are included. Only valid NAV1 signals enter dot statistics. Verify the tuned aid before interpreting guidance. Missing guidance is excluded.',
-  'Gear slots are zero-based. Automatic selection uses the outermost wheels on each side. Confirm the main gear slots for this model. Contact delays resolve only to the sampling interval. Runway measurements use the aircraft reference point.',
-  'Only installed engines are counted when metadata is present. Confirm engine channel applicability for this model. Zero may be a simulator default. Thrust response requires a sustained throttle step.',
-  'Shear uses the horizontal wind vector change over at least 50 ft. Gust residual and load variability use 3–10 s windows. Maneuvers can also change load. These proxies cannot establish a weather hazard.',
-  'Compare similar segments using A minus B, align paths by distance, or select at least two earlier archives for a historical baseline. One observation per flight. Confidence intervals describe the mean.',
-  'Select an event time to investigate the underlying samples. A gap or the end of the recording can leave clearance unconfirmed. Advisory rules are simulator heuristics.',
-  'Exports include settings, coverage, event evidence and results across all panels. Retain the source recording with the report. Use print preview to save the charts as PDF.',
-];
 function download(name: string, data: string, mime: string) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([data], { type: mime }));
@@ -138,8 +123,8 @@ function Chart({
 function Configure({ value, apply }: { value: Options; apply: (v: Options) => void }) {
   const [error, setError] = useState('');
   return (
-    <details className="fs-settings">
-      <summary>Review settings · approach, profile and gear slots</summary>
+    <section className="xmc-expanded fs-settings">
+      <h3 className="xmc-section-heading">Review settings · approach, profile and gear slots</h3>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -201,7 +186,7 @@ function Configure({ value, apply }: { value: Options; apply: (v: Options) => vo
         <button>Apply review</button>
         {error && <span role="alert">{error}</span>}
       </form>
-    </details>
+    </section>
   );
 }
 type Context = {
@@ -380,8 +365,7 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
         {(index < from || index > to) && <p role="alert">Replay cursor outside selection. {jump(cursor)}</p>}
         {r.driven ? (
           <p className="fs-warn">
-            External path override · only reproduced geometry, command errors, integrity and comparisons are
-            available.
+            External path · geometry / command data only
           </p>
         ) : (
           <>
@@ -404,11 +388,11 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
         )}
         {(r.unmarked || r.integrity !== 'verified' || r.segment || engineCount == null || !r.complete) && (
           <p className="fs-warn">
-            {r.unmarked && 'Confirm legacy source before interpreting dynamics. '}
-            {r.integrity !== 'verified' && 'Unverified or incomplete archive. '}
-            {r.segment && 'Selected interval only. '}
+            {r.unmarked && 'Legacy source unverified '}
+            {r.integrity !== 'verified' && 'Archive unverified '}
+            {r.segment && 'Selected interval '}
             {engineCount == null &&
-              'Engine layout unknown. Legacy fuel totals require both recorded channels. '}
+              'Engine layout unknown '}
           </p>
         )}
         {!r.driven && visited.includes(tools[0]) && (
@@ -428,7 +412,7 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
             return (
               <section key={k}>
                 {printing && <h3>{panels[k]}</h3>}
-                <p>{notes[k]}</p>
+
                 {k === 0 && <Segments result={result} jump={jump} printing={printing} />}
                 {k === 10 && (
                   <>
@@ -582,9 +566,7 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
                       <article>
                         <b>{list.length} flights · 95% confidence intervals</b>
                         <p>
-                          Ordered by capture time. Trend per valid flight. Amber indicates a deviation of at
-                          least two historical standard deviations. Intervals assume independent comparable
-                          flights.
+                          Capture order · amber ≥2σ
                         </p>
                         <table>
                           <thead>
@@ -623,9 +605,7 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
                 {k === 12 && (
                   <>
                     <p>
-                      Simulator analysis only. Fuel and rate estimates assume normal simulator speed. A dash
-                      indicates missing evidence. Plot times use the capture clock. Review settings have no
-                      operational approval.
+                      Simulation · 1× · capture clock
                     </p>
                     <article>
                       <table>
@@ -740,13 +720,12 @@ export function FlightStudies({ archive, index, pick, runway, openReplay, airpor
                 )}
                 {missing.length > 0 && (
                   <p>
-                    {missing.length} channels unavailable. Check the aircraft, recording window and applicable
-                    inputs.{' '}
+                    {missing.length} channels unavailable.{' '}
                     {k === 6 || k === 4
-                      ? 'Supply a target speed and runway. NAV1 also needs a valid signal.'
+                      ? 'Target / runway / NAV1 required'
                       : k === 3
-                        ? 'Native commands are present only with controller input.'
-                        : 'Use an updated plugin to record extended channels.'}
+                        ? 'Controller input required'
+                        : 'Extended channels required'}
                   </p>
                 )}
               </section>
@@ -886,8 +865,7 @@ function Envelope({ archive, pick }: { archive: FlightPackage; pick: (i: number)
         ))}
       </svg>
       <small>
-        Select the minimum or maximum in each 5 kt band to inspect a sample. Actual operating limits require
-        aircraft-specific data.
+        5 kt bands · observed limits
       </small>
     </article>
   );

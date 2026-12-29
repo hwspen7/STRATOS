@@ -61,11 +61,10 @@ export function SystemsPanel({
         ]}
       />
       <footer>
-        Estimated from motion. Equal engines, assumed zero-fuel mass 57,000 kg. No recorded cockpit settings.
-        Guidance and fuel are display only.
+        Estimated · ZFW 57,000 kg
       </footer>
       {mask == null ? (
-        <footer>Simulator readback unavailable during preview or without a compatible plugin.</footer>
+        <footer>Simulator readback unavailable</footer>
       ) : (
         <div className="xc-read">
           <small>SIMULATOR · MATCHING DATAREFS</small>
@@ -132,7 +131,7 @@ export function FlightReview({
         · Largest gap {fmt(r.maxGap, 1, ' s')} · Airport and runway estimates
       </footer>
       {!l ? (
-        <p>No usable air-to-ground transition. Contact and runway metrics withheld.</p>
+        <p>No contact transition</p>
       ) : (
         <>
           <Metrics
@@ -196,13 +195,12 @@ export function FlightReview({
               </table>
             </div>
           ) : (
-            <p>No usable approach gates. Runway geometry or sampling is insufficient.</p>
+            <p>No valid approach gates</p>
           )}
           <footer>
-            Geometric 3° path at 50 ft over threshold and runway axis, independent of ILS. Energy uses ground
-            speed from highest available gate.{' '}
+            Geometric 3° / 50 ft · GS energy{' '}
             {l.crosswind != null ? 'Trace wind' : wind ? 'Modeled surface wind' : 'Wind unavailable'}.
-            Touchdown load unavailable. Dashes indicate insufficient evidence.
+            Touchdown load unavailable
           </footer>
         </>
       )}

@@ -132,7 +132,7 @@ export function AviationChart({t,history,live,routeTrack,initialMode='vfr'}:Prop
         <button type="button" title="Follow aircraft" aria-pressed={follow} className={follow?'selected':''} onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>e.stopPropagation()} onClick={()=>{if(aircraft){setFollow(true);setCenter(aircraft);}}}>⌖</button>
       </div>
       {!canDraw && <div className="xav-empty">AWAITING VALID AIRCRAFT COORDINATES</div>}
-      {mode!=='street'&&aircraft&&!coverage&&<div className="xav-notice">FAA chart coverage is regional. Select STREET outside the United States.</div>}
+      {mode!=='street'&&aircraft&&!coverage&&<div className="xav-notice">FAA: US coverage</div>}
       {failed&&<div className="xav-notice xav-network">Chart coverage incomplete · Coordinate grid enabled</div>}
       <div className="xav-attribution">{chart.attribution} · NOT FOR NAVIGATION</div>
       {canDraw&&<div className="xav-zoom-label">Z{z} · {follow?'FOLLOW':'FREE PAN'}</div>}
