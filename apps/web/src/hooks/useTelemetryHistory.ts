@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ServerStatus } from '@xplane/shared';
+import { pathDriven } from '../telemetry/flightAnalytics';
 
 // Bounded in-memory history. Samples are readbacks, never synthetic data.
 export interface HistoryPoint {
@@ -40,10 +41,11 @@ export interface HistoryPoint {
   gear2: number | null;
   latitude: number | null;
   longitude: number | null;
+  risk: number | null;
 }
 
-const MAX_POINTS = 1200;
-const MAX_AGE_MS = 300_000;
+const MAX_POINTS = 9000;
+const MAX_AGE_MS = 900_000;
 
 export function useTelemetryHistory(status: ServerStatus, connected: boolean): HistoryPoint[] {
   const [history, setHistory] = useState<HistoryPoint[]>([]);
@@ -52,10 +54,16 @@ export function useTelemetryHistory(status: ServerStatus, connected: boolean): H
   const rollInput = status.control.inputRoll;
   const pitchInput = status.control.inputPitch;
   const icao = t.aircraftIcao;
+  const driven = pathDriven(status);
+  const paused = status.simulator.simPaused === true;
+  const reachable = status.simulator.reachable;
+  const fresh = status.simulator.telemetryFresh;
+  // Clear when switching aircraft or transitioning to/from external positioning.
+  useEffect(() => { setHistory([]); }, [icao, driven]);
   useEffect(() => {
-    if (!connected || !status.simulator.telemetryFresh || sampleAt === null) return;
+    if (!connected || !reachable || !fresh || paused || sampleAt === null) return;
     const point: HistoryPoint = {
-      at: Date.now(),
+      at: sampleAt,
       ias: t.indicatedAirspeedKnots, gs: t.groundSpeedKnots, tas: t.trueAirspeedKnots,
       altitude: t.altitudeFeet, agl: t.aglFeet, selectedAltitude: t.selectedAltitudeFeet,
       roll: t.rollDegrees, pitch: t.pitchDegrees, verticalSpeed: t.verticalSpeedFpm,
@@ -67,16 +75,15 @@ export function useTelemetryHistory(status: ServerStatus, connected: boolean): H
       egtL: t.egtLeftC, egtR: t.egtRightC, fuelFlowL: t.fuelFlowLeftKgS, fuelFlowR: t.fuelFlowRightKgS,
       throttle: t.throttleRatio, flapSelected: t.flapHandleRatio, flapActual: t.flapDeployRatio,
       spoiler: t.speedbrakeRatio, gear0: t.gearDeploy0Ratio, gear1: t.gearDeploy1Ratio, gear2: t.gearDeploy2Ratio,
-      latitude: t.latitudeDegrees, longitude: t.longitudeDegrees,
+      latitude: t.latitudeDegrees, longitude: t.longitudeDegrees, risk: t.nativeRiskScore,
     };
     setHistory(previous => {
       const last = previous[previous.length-1];
-      if (last && point.at-last.at < 240) return previous;
-      // A long telemetry gap means the previous trace must not be joined to the new flight.
-      const base = last && point.at-last.at > 25_000 ? [] : previous;
+      if (last && point.at === last.at) return previous;
+      // A source clock reset or long link interruption begins a new trace.
+      const base = last && (point.at < last.at || point.at-last.at > 25_000) ? [] : previous;
       return [...base, point].filter(p => point.at-p.at <= MAX_AGE_MS).slice(-MAX_POINTS);
     });
-  }, [connected, sampleAt, status.simulator.telemetryFresh, rollInput, pitchInput]);
-  useEffect(() => { setHistory([]); }, [icao]);
+  }, [connected, reachable, fresh, sampleAt, paused, driven, icao, rollInput, pitchInput]);
   return history;
 }

@@ -103,7 +103,7 @@
 .xmc-workbench .xpd-dashboard p[role="status"], .xmc-workbench .xfr p[role="alert"] {
   padding: 9px 12px; border-left: 2px solid #efb75d; background: #322b21; color: #f3ca8a; margin: 0 0 12px;
 }
-/* Overview: retain every metric, full-size PFD/map and all twelve trend charts. */
+/* Shared overview instrument and chart styling. */
 .xmc-workbench .xmc-overview { display: flex; flex-direction: column; gap: 12px; }
 .xmc-workbench .xpd-status-strip {
   margin: 0; display: grid; grid-template-columns: minmax(160px, 1.25fr) repeat(7, minmax(0, 1fr)) minmax(140px, 1.15fr); gap: 1px;

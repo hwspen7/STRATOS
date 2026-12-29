@@ -4,6 +4,7 @@ import { LiveFlight } from './components/monitor/LiveFlight';
 import { MobileCockpit } from './views/MobileCockpit';
 import { useFlightController } from './hooks/useFlightController';
 import { useViewMode } from './hooks/useViewMode';
+import { useTelemetryHistory } from './hooks/useTelemetryHistory';
 import { FlightReconstruction } from './components/monitor/FlightReconstruction';
 import { OperationsSuite, type OperationsPage } from './components/monitor/OperationsSuite';
 import { ProfessionalDashboard } from './components/monitor/ProfessionalDashboard';
@@ -30,6 +31,7 @@ const operationsPages: Partial<Record<Workspace, OperationsPage>> = {
 function DesktopWorkspace({ flight, onMobile }: { flight: ReturnType<typeof useFlightController>; onMobile: () => void }) {
   const [page, setPage] = useState<Workspace>(() => workspaceFromSearch(window.location.search));
   const { serverStatus, connected } = flight.socket;
+  const history = useTelemetryHistory(serverStatus, connected);
   const operation = operationsPages[page];
   const [lastOperation, setLastOperation] = useState<OperationsPage>(() => operation ?? 'systems');
   const syncOwned = !!serverStatus.liveFlight?.owner;
@@ -44,7 +46,7 @@ function DesktopWorkspace({ flight, onMobile }: { flight: ReturnType<typeof useF
     return () => window.removeEventListener('popstate', onPop);
   }, []);
   useEffect(() => { if (operation) setLastOperation(operation); }, [operation]);
-  useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [page]);
+
   const openMobile = () => syncOwned ? changePage('live') : onMobile();
 
   return <div className="xpd-workspace xmc-workbench">
@@ -74,10 +76,10 @@ function DesktopWorkspace({ flight, onMobile }: { flight: ReturnType<typeof useF
       <div hidden={page !== 'live'} className="xpd-workspace-page"><LiveFlight socket={flight.socket} visible={page === 'live'}/></div>
       {/* Retain telemetry, recording and archive history when navigating. */}
       <div hidden={page !== 'overview'} className="xpd-workspace-page">
-        <ProfessionalDashboard status={serverStatus} connected={connected}/>
+        <ProfessionalDashboard status={serverStatus} connected={connected} history={history}/>
       </div>
       <div hidden={!operation} className="xpd-workspace-page">
-        <OperationsSuite page={operation ?? lastOperation} status={serverStatus} connected={connected} onMobile={openMobile}/>
+        <OperationsSuite page={operation ?? lastOperation} status={serverStatus} connected={connected} history={history}/>
       </div>
       <div hidden={page !== 'reconstruction' && page !== 'analytics'} className="xpd-workspace-page">
         <FlightReconstruction analytics={page==='analytics'} showReplay={()=>changePage('reconstruction')}/>

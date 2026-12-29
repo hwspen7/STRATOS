@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
 import { displayValue } from '../../telemetry/format';
 
@@ -67,8 +68,6 @@ const GROUPS: Group[] = [
     { key:'gearDeploy1Ratio',name:'Gear 2 extension',unit:'%',ratio:true },
     { key:'gearDeploy2Ratio',name:'Gear 3 extension',unit:'%',ratio:true },
     { key:'autopilotServosOn',name:'Autopilot servos',unit:'',decimals:0 },
-    { key:'n1LeftPercent',name:'Engine 1 N1',unit:'%',decimals:1 },
-    { key:'n1RightPercent',name:'Engine 2 N1',unit:'%',decimals:1 },
   ] },
 ];
 
@@ -81,14 +80,12 @@ function cellValue(cell: Cell, telemetry: FlightTelemetry, live: boolean) {
 }
 
 export function TelemetryGrid({ telemetry, live }: { telemetry: FlightTelemetry; live: boolean }) {
-  return <section className="monitor-card telemetry-grid-card">
-    <div className="card-heading"><div><span className="micro-label">EXTENDED FLIGHT DATA</span><h2>Aircraft systems & performance</h2></div><span className="tag-outline">{GROUPS.reduce((n,g)=>n+g.entries.length,0)} PARAMETERS</span></div>
-    <div className="telemetry-groups">
-      {GROUPS.map(group=><section key={group.heading} className="telemetry-group">
-        <div className="telemetry-group-head"><h3>{group.heading}</h3><small>{group.detail}</small></div>
-        {group.entries.map(cell => <div className="telemetry-row" key={cell.key}><span>{cell.name}</span><div><strong className={live && telemetry[cell.key] !== null ? '' : 'missing-data'}>{cellValue(cell,telemetry,live)}</strong><small>{cell.unit}</small></div></div>)}
-      </section>)}
-    </div>
-    <p className="data-footnote">Datarefs depend on the loaded aircraft and X-Plane installation. Unavailable or stale parameters are shown as dashes.</p>
+  const [group,setGroup]=useState(0);
+  const [query,setQuery]=useState('');
+  const items=query.trim()?GROUPS.flatMap(g=>g.entries).filter(c=>`${c.name} ${c.key} ${c.unit}`.toLowerCase().includes(query.trim().toLowerCase())):GROUPS[group].entries;
+  return <section className="monitor-card telemetry-grid-card xmc-parameter-panel">
+    <div className="xmc-parameter-toolbar"><div className="xmc-segment" role="group" aria-label="Parameter group">{GROUPS.map((g,i)=><button key={g.heading} aria-pressed={!query&&group===i} onClick={()=>{setGroup(i);setQuery('');}}>{g.heading}</button>)}</div><input aria-label="Search parameters" placeholder="Search parameters" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+    <div className="xmc-local-scroll"><table className="xmc-parameters"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead><tbody>{items.map(cell=><tr key={cell.key}><td>{cell.name}</td><td>{cellValue(cell,telemetry,live)}</td><td>{cell.unit}</td></tr>)}</tbody></table>{!items.length&&<p>No matching parameters</p>}</div>
+    <small className="data-footnote">Unavailable or stale data is shown as dashes.</small>
   </section>;
 }

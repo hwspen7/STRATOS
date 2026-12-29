@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
 import type { FlightTelemetry, ServerStatus } from '@xplane/shared';
-import { phaseLabel, value } from '../../telemetry/flightAnalytics';
+import { value } from '../../telemetry/flightAnalytics';
 import '../../styles/system-topology.css';
+import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/format';
 const number=(n:number|null|undefined,unit='',d=1)=>`${value(n,d)}${typeof n==='number'?unit:''}`;
 const yes=(n:number|null|undefined)=>n==null?'UNKNOWN':n>.5?'ON':'OFF';
 const color=(n:number|null|undefined)=>n==null?'#68889a':n>.5?'#5fd4a5':'#b9c6d1';
@@ -24,24 +25,31 @@ function Hydraulic({t}:{t:FlightTelemetry}){
 function StatusGroup({title,caption,items}:{title:string;caption:string;items:[string,number|null|undefined,string][]}){
  return <div className="xmc-system-card"><h3>{title}</h3><small>{caption}</small><div className="xmc-system-rows">{channels(items)}</div></div>;
 }
-function EventWaterfall({events}:{events:{at:number;flag:number;event:string}[]}){
+export function EventWaterfall({events}:{events:{at:number;flag:number;event:string}[]}){
  const recent=events.slice(0,80).slice().reverse();const start=recent[0]?.at??0,last=recent.at(-1)?.at??start;const duration=Math.max(1000,last-start);
  const title=['OVERSPEED','LOW SPEED','BANK','TERRAIN DESCENT','N1 ASYMMETRY','GEAR DISAGREE','BUS VOLTAGE','HYDRAULICS','CABIN ALTITUDE','ICING','APPROACH'];
- return <div className="xmc-system-card xmc-event-panel"><h3>EVENT SEQUENCE / ALERT LIFECYCLE</h3><small>Native debounced raise/clear events · timestamped in the backend · newest on right</small><svg viewBox="0 0 960 276" role="img" aria-label="Alert timeline with subsystem swimlanes">
+ return <div className="xmc-system-card xmc-event-panel"><h3>Advisory lifecycle</h3><small>Native raise / clear events · newest on right</small><svg viewBox="0 0 960 276" role="img" aria-label="Alert timeline with subsystem swimlanes">
    {title.map((name,i)=><g key={name}><rect x="145" y={18+i*21} width="795" height="19" fill={i%2?'#0f293b':'#163044'}/><text x="6" y={32+i*21} fill="#9cb9ca" fontSize="10">{name}</text></g>)}
    {[0,.25,.5,.75,1].map(f=><g key={f}><path d={`M${150+780*f} 18V250`} stroke="#36556b" strokeDasharray="2 5"/><text x={150+780*f} y="267" textAnchor="middle" fill="#799db4" fontSize="10">{recent.length?new Date(start+duration*f).toLocaleTimeString():'—'}</text></g>)}
    {recent.map((e,i)=><g key={`${e.at}-${i}`}><circle cx={150+780*(e.at-start)/duration} cy={27+Math.min(10,e.flag)*21} r="5" fill={e.event==='raised'?'#f38d92':'#5dd6ae'} stroke="#152d3c" strokeWidth="1"/><title>{`${title[e.flag]??'UNKNOWN'} · ${e.event} · ${new Date(e.at).toLocaleTimeString()}`}</title></g>)}
   </svg><div className="xmc-event-legend"><span>● Red = asserted</span><span>● Green = cleared</span><span>{events.length} events in server history</span></div></div>;
 }
 export function SystemTopology({status,connected}:{status:ServerStatus;connected:boolean}){
- const t=status.simulator.telemetry,live=connected&&status.simulator.reachable&&status.simulator.telemetryFresh,events=status.simulator.advisoryEvents??[];
- const mode=useMemo(()=>!live?'UNAVAILABLE':phaseLabel(t.nativeFlightPhase),[live,t.nativeFlightPhase]);
- return <section className="xmc-systems-suite"><header><h2>Subsystems</h2></header>
- <div className="xmc-systems-status">{[['NATIVE FLIGHT PHASE',mode],['HANDLING RISK',number(live?t.nativeHandlingRisk:null,' / 100',0)],['PROPULSION RISK',number(live?t.nativePropulsionRisk:null,' / 100',0)],['SYSTEMS RISK',number(live?t.nativeSystemsRisk:null,' / 100',0)],['APPROACH RISK',number(live?t.nativeApproachRisk:null,' / 100',0)]].map(([k,v])=><div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
- <div className="xmc-systems-grid"><Electrical t={t}/><Hydraulic t={t}/>
- <StatusGroup title="AUTOPILOT / NAVIGATION" caption="Pilot-selected guidance and simulator mode indicators, not a decoded mode annunciator" items={[["Selected heading",t.selectedHeadingDegrees,"°"],["Selected altitude",t.selectedAltitudeFeet," ft"],["Vertical-speed select",t.selectedVerticalSpeedFpm," fpm"],["FD mode code",t.flightDirectorMode,""],["Heading mode code",t.autopilotHeadingMode,""],["Nav deviation",t.navDeviationDots," dots"],["Glideslope deviation",t.glideslopeDeviationDots," dots"]]}/>
- <StatusGroup title="CABIN / PRESSURIZATION" caption="Reported values, no aircraft-specific differential pressure limit" items={[["Cabin altitude",t.cabinAltitudeFeet," ft"],["Cabin vertical speed",t.cabinVerticalSpeedFpm," fpm"],["Differential pressure",t.cabinDifferentialPsi," psi"]]}/>
- <StatusGroup title="ANTI-ICE / ENVIRONMENT" caption="Protection switches do not establish full system effectiveness" items={[["Outside air temperature",t.outsideAirTempC," °C"],["Wing ice ratio",t.wingIceRatio,""],["Wing anti-ice switch",t.wingAntiIceOn,""],["Pitot heat",t.pitotHeatOn,""]]}/>
- <StatusGroup title="LANDING CONFIGURATION" caption="Selected controls are compared with actuator-position readbacks" items={[["Gear lever",t.gearHandleDown,""],["Gear leg 0",t.gearDeploy0Ratio,""],["Gear leg 1",t.gearDeploy1Ratio,""],["Gear leg 2",t.gearDeploy2Ratio,""],["Flap lever",t.flapHandleRatio,""],["Actual flaps",t.flapDeployRatio,""],["Speedbrake",t.speedbrakeRatio,""]]}/></div>
- <EventWaterfall events={events}/></section>;
+ const [tab,setTab]=useState('power');
+ const live=connected&&status.simulator.reachable&&status.simulator.telemetryFresh;
+ const t=live?status.simulator.telemetry:EMPTY_FLIGHT_TELEMETRY;
+ const tabs=[['power','Powerplant'],['electrical','Electrical & hydraulics'],['controls','Autopilot & controls'],['environment','Environment']];
+ const engines=[['Engine 1',t.n1LeftPercent,t.n2LeftPercent,t.egtLeftC,t.fuelFlowLeftKgS,t.oilPressureLeftPsi,t.engineRunningLeft],['Engine 2',t.n1RightPercent,t.n2RightPercent,t.egtRightC,t.fuelFlowRightKgS,t.oilPressureRightPsi,t.engineRunningRight]] as const;
+ return <section className="xmc-systems-suite xmc-subsystems">
+  <div className="xmc-segment" role="group" aria-label="Subsystem group">{tabs.map(([id,label])=><button key={id} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</div>
+  <div className="xmc-systems-grid xmc-local-scroll">
+    {tab==='power'&&<>{engines.map(([name,n1,n2,egt,flow,oil,running])=><div key={name} className="xmc-system-card"><h3>{name}</h3><small>{yes(running)}</small><div className="xmc-system-rows">{channels([['N1',n1,'%'],['N2',n2,'%'],['EGT',egt,' °C'],['Fuel flow',flow,' kg/s'],['Oil pressure',oil,' psi']])}</div></div>)}<StatusGroup title="Fuel & loading" caption="" items={[['Fuel mass',t.fuelWeightKg,' kg'],['Gross mass',t.grossWeightKg,' kg']]}/></>}
+    {tab==='electrical'&&<><Electrical t={t}/><Hydraulic t={t}/></>}
+    {tab==='controls'&&<>
+      <StatusGroup title="Autopilot / navigation" caption="Raw simulator mode codes, not decoded FMA" items={[['AP servos',t.autopilotServosOn,''],['Autothrottle',t.autothrottleOn,''],['Selected heading',t.selectedHeadingDegrees,'°'],['Selected altitude',t.selectedAltitudeFeet,' ft'],['Selected vertical speed',t.selectedVerticalSpeedFpm,' fpm'],['FD mode',t.flightDirectorMode,''],['Heading mode',t.autopilotHeadingMode,''],['Altitude mode',t.autopilotAltitudeMode,''],['Navigation mode',t.autopilotNavMode,''],['Approach mode',t.autopilotApproachMode,''],['Nav deviation',t.navDeviationDots,' dots'],['Glideslope deviation',t.glideslopeDeviationDots,' dots']]}/>
+      <StatusGroup title="Landing & flight controls" caption="Reported actuator positions, not mechanical lock sensors" items={[['Gear lever',t.gearHandleDown,''],['Gear leg 1',t.gearDeploy0Ratio,''],['Gear leg 2',t.gearDeploy1Ratio,''],['Gear leg 3',t.gearDeploy2Ratio,''],['Flap lever',t.flapHandleRatio,''],['Actual flaps',t.flapDeployRatio,''],['Speedbrake',t.speedbrakeRatio,''],['Elevator trim',t.elevatorTrimRatio,''],['Wheel brakes',t.wheelBrakeRatio,''],['Reverse',t.reverseActive,'']]}/>
+    </>}
+    {tab==='environment'&&<><StatusGroup title="Cabin / pressurization" caption="No aircraft-specific pressure limit assumed" items={[['Cabin altitude',t.cabinAltitudeFeet,' ft'],['Cabin vertical speed',t.cabinVerticalSpeedFpm,' fpm'],['Differential pressure',t.cabinDifferentialPsi,' psi']]}/><StatusGroup title="Anti-ice / environment" caption="Switch state does not establish protection effectiveness" items={[['Outside air temperature',t.outsideAirTempC,' °C'],['Wing ice ratio',t.wingIceRatio,''],['Wing anti-ice switch',t.wingAntiIceOn,''],['Pitot heat',t.pitotHeatOn,'']]}/></>}
+  </div>
+ </section>;
 }
