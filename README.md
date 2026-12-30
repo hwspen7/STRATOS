@@ -2,290 +2,315 @@
 
 # STRATOS
 
-**Autonomous Flight Systems & Aerospace Engineering**
+**Autonomous Flight Control & Aerospace Engineering**
 
-Closed-loop flight simulation, guidance and control, aircraft systems engineering, and evidence-driven qualification for X-Plane 12.
+An integrated flight-autonomy, aircraft systems, and engineering platform for X-Plane 12.
 
 [![Quality Checks](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml/badge.svg?branch=redesign%2Fworkspace-ui)](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml)
 [![X-Plane 12](https://img.shields.io/badge/Simulator-X--Plane%2012-24566c)](https://www.x-plane.com/)
 [![License](https://img.shields.io/badge/License-PolyForm%20NC%201.0-64748b)](LICENSE)
 
-[Architecture](#system-architecture) · [Flight Control](#flight-autonomy) · [Engineering](#engineering-capabilities) · [Workstation](#operations-workstation) · [Verification](#verification) · [Setup](#getting-started)
-
 </div>
 
-STRATOS integrates autonomous mission execution, flight-control laws, fault-tolerant control, aircraft performance modeling, and real-time simulator integration. Its physics-flight controller acts on the simulated aircraft through control inputs and measured feedback; X-Plane supplies the aircraft dynamics, propulsion and wheel contact.
+STRATOS is the flight engineering environment of **XMC-FlightOps**, integrating independent mission planning, deterministic guidance and control, fault-tolerant aircraft management, native simulator integration and engineering verification.
 
-| Native telemetry | Live analytics | Fault catalog | Qualification |
-| :---: | :---: | :---: | :---: |
-| Up to **40 Hz** | **76** channels / **32** lanes | **409** candidate selectors | **19** engineering gates |
+In **physics-driven flight**, STRATOS computes control inputs and manages the mission while X-Plane determines aircraft motion, propulsion response and ground contact. Unlike external trajectory synchronization, this mode produces measured aircraft response that can be evaluated for control performance, landing quality and mission outcome.
 
 ## System Architecture
 
+The application coordinates missions and control decisions; a C++20 XPLM plugin mediates native aircraft inputs and returns observed simulator state. Evidence acquisition and review are separate from control execution.
+
 ```mermaid
 flowchart TB
-    subgraph INPUT["OPERATOR AND DATA"]
+    subgraph I["OPERATOR INTERFACE"]
         direction LR
-        DESK["Desktop workstation"]
-        MOBILE["Mobile cockpit"]
-        NAV["Local navdata / scenery / DEM"]
-        ADSB["Live / historical ADS-B"]
+        D["Desktop workstation"]
+        M["Mobile cockpit"]
     end
-
-    subgraph APP["FLIGHT AUTONOMY · TYPESCRIPT"]
+    subgraph A["MISSION AND FLIGHT AUTONOMY"]
         direction TB
-        GATE["Control gateway · paired sessions"]
-        PLAN["Mission & profile planner"]
-        SESSION["LiveSession · mode and mission lifecycle"]
-        EXEC["RouteExecution · phases, FMS and authority"]
-        PILOT["RoutePilot · lateral / vertical / energy control"]
-        HEALTH["Air-data voter · health · residual authority"]
-        REC["Recovery monitor · go-around / diversion"]
-        MANUAL["Manual input controller"]
-        GATE --> SESSION
-        GATE --> MANUAL
-        PLAN --> SESSION --> EXEC --> PILOT
-        HEALTH --> PILOT
-        HEALTH --> REC --> EXEC
+        G["WebSocket gateway · paired sessions"]
+        P["Mission planner · route and profile"]
+        S["LiveSession · mission lifecycle"]
+        E["RouteExecution · flight phases and FMS"]
+        C["RoutePilot · guidance and control"]
+        H["State monitoring · air data and authority"]
+        R["Recovery decisions"]
+        G --> S
+        P --> S --> E --> C
+        H --> C
+        H --> R --> E
     end
-
-    subgraph NATIVE["SIMULATOR INTERFACE · C++20 / XPLM"]
+    subgraph N["NATIVE SIMULATOR INTEGRATION"]
         direction LR
-        BRIDGE["Native bridge · sequence / clock / ACK"]
-        GUARD["Native ownership · watchdog · readback"]
-        XP["X-Plane 12 · physics / DataRefs"]
-        BRIDGE -->|UDP requests| GUARD -->|Authorized inputs| XP
-        XP -->|Measured state| GUARD -->|Telemetry / ACK| BRIDGE
+        B["Native bridge · protocol and timing"]
+        X["C++20 plugin · ownership and readback"]
+        F["X-Plane 12 · flight dynamics"]
+        B -->|Control requests| X -->|Authorized inputs| F
+        F -->|Measured response| X -->|Telemetry and ACK| B
     end
-
-    subgraph DATA["FLIGHT DATA AND INDEPENDENT REVIEW"]
+    subgraph V["FLIGHT DATA AND EVIDENCE"]
         direction LR
-        ARCH["Flight packages / native route reports"]
-        REVIEW["Landing · handling · systems · performance"]
-        QUAL["Integrated qualification"]
-        ARCH --> REVIEW --> QUAL
+        T["Flight packages and route reports"]
+        Q["Independent engineering review"]
+        W["Integrated qualification"]
+        T --> Q --> W
     end
+    D <-->|WebSocket| G
+    M <-->|Paired session| G
+    NAV["Local navdata / scenery / elevation"] --> P
+    ADSB["Live and historical ADS-B"] -->|External path| S
+    C -->|Physics-flight requests| B
+    S -->|Synchronization or terminal request| B
+    G -->|Manual control requests| B
+    B -->|Simulator observations| H
+    B -->|Timing and acknowledgement| S
+    B -->|Live observations| G
+    B -->|Recorded packets| T
+    S -->|Mission evidence| T
 
-    DESK <-->|WebSocket| GATE
-    MOBILE <-->|Paired WebSocket| GATE
-    NAV --> PLAN
-    ADSB -->|External-path mode| SESSION
-    SESSION -->|Sync / replay commands| BRIDGE
-    PILOT -->|Closed-loop control requests| BRIDGE
-    MANUAL -->|Paired control requests| BRIDGE
-    BRIDGE -->|Observed state| HEALTH
-    BRIDGE -->|Feedback / ACK| SESSION
-    BRIDGE -->|Observed packets| ARCH
-    SESSION -->|Route evidence| ARCH
-    BRIDGE -->|Live telemetry| GATE
-
-    classDef operator fill:#edf3f7,stroke:#52758b,color:#172b3a
-    classDef core fill:#15394a,stroke:#5593b2,color:#f1f7fa
-    classDef native fill:#1e293b,stroke:#94a3b8,color:#f1f5f9
-    classDef evidence fill:#ecf4ee,stroke:#638c73,color:#193829
-    class DESK,MOBILE,NAV,ADSB,GATE operator
-    class PLAN,SESSION,EXEC,PILOT,HEALTH,REC,MANUAL core
-    class BRIDGE,GUARD,XP native
-    class ARCH,REVIEW,QUAL evidence
+    classDef interface fill:#edf3f7,stroke:#66859a,color:#1c3040
+    classDef control fill:#15394a,stroke:#5593b2,color:#f0f6fa
+    classDef native fill:#26384a,stroke:#8297aa,color:#f1f5f9
+    classDef evidence fill:#eaf3ec,stroke:#729581,color:#244432
+    class D,M,G,NAV,ADSB interface
+    class P,S,E,C,H,R control
+    class B,X,F native
+    class T,Q,W evidence
 ```
 
-Deterministic mission orchestration and native control ownership remain separate from telemetry acquisition and independent review. ADS-B synchronization is distinct from physics flight.
+`LiveSession` manages mission lifecycle, `RouteExecution` coordinates flight phases and FMS guidance, and `RoutePilot` computes closed-loop controls. Sensor voting, aircraft health, residual authority and recovery monitors inform these decisions. Manual input, autonomous physics flight and external-path playback have distinct control-ownership paths.
 
 ## Flight Autonomy
 
-### Closed-loop execution
+### Mission planning and flight management
+
+An independent mission starts with runways resolved from installed scenery. The planner generates synthetic geometry or searches a directed local airway network with AIRAC consistency, altitude bands and enroute MORA constraints. Supported published SID, STAR and approach legs use typed waypoint identities, procedure transitions, altitude and speed constraints. The resulting flight profile contains runway-relative geometry, climb and descent references, speed schedules and primary/alternate route identity.
+
+Optional local HGT elevation tiles provide bounded primary/alternate terrain-corridor checks, rejecting missing or void coverage. Native FMS loading and leg readback confirm the guidance plan and detect diverged profiles. Published procedures are limited to the supported local-data subset; elevation screening does not certify obstacle clearance.
+
+### Closed-loop guidance and control
+
+The controller commands simulated aircraft inputs rather than positions. Lateral guidance follows route progress and runway alignment, vertical guidance tracks climb/descent and approach profiles, and energy management coordinates measured airspeed, altitude, flight-path error, sink and thrust. Airspeed, mass and configuration drive gain scheduling and envelope targets; bounded shaping limits abrupt actuator commands.
+
+Native feedback must pass sequence, source-clock, acknowledgement and ownership checks before the controller integrates a new interval. Supported native autopilot/FMS modes require verified capture before taking authority. Invalid observations lead to bounded recovery where eligible or a protective stop, not extrapolated physics.
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant XP as X-Plane / flight loop
-    participant N as Native C++ plugin
+    participant X as X-Plane flight model
+    participant N as Native plugin
     participant B as Native bridge
-    participant S as LiveSession / execution
-    participant C as RoutePilot / monitors
-    participant E as Flight evidence
+    participant S as Mission execution
+    participant C as Flight controller
+    participant V as Evidence recorder
 
-    loop Accepted native observations
-        XP->>N: Measured aircraft state
-        N->>B: Sequenced snapshot, source clock, applied control ACK
-        B->>E: Record observed packet and coverage
-        B->>S: Telemetry and control acknowledgement
-        S->>S: Check session, freshness, clock and authority
-        alt Verified advancing feedback
-            S->>C: State, route progress and control interval
-            C->>C: Health, guidance, envelope and recovery assessment
-            C-->>S: Bounded control requests
-            S->>B: Sequenced command
-            B->>N: Authenticated UDP request
-            N->>N: Validate ownership, interlocks and watchdog
-            N->>XP: Apply authorized control inputs
-            S->>E: Record mission and control evidence
-        else Eligible temporary feedback interruption
-            Note over S,C: Observe-only or bounded stationary hold<br/>Do not integrate missing physics intervals
-        else Invalid or exhausted protection conditions
-            S->>B: Stop / release request
-            B->>N: Native terminal command
-            S->>E: Retain interruption evidence
+    loop Native feedback observations
+        X->>N: Aircraft state and control readback
+        N->>B: Timestamped snapshot, sequence, applied ACK
+        B->>V: Capture observed sample
+        B->>S: Deliver state and acknowledgement
+        S->>S: Validate clock, freshness and ownership
+        alt Valid advancing feedback
+            S->>C: State, route reference, measured interval
+            C->>C: Guidance, health, envelope and recovery
+            C-->>S: Bounded control demand
+            S->>B: Send sequenced request
+            B->>N: Authenticated command
+            N->>X: Apply authorized inputs
+            S->>V: Record control and mission evidence
+        else Temporary eligible interruption
+            Note over S,C: Bounded observation or stationary hold
+        else Invalid state or protection failure
+            S->>B: Request protective termination
+            B->>N: Stop / release
+            S->>V: Record interrupted outcome
         end
     end
     N-->>B: Independent terminal acknowledgement
     B-->>S: Observed release status
 ```
 
-### Mission lifecycle
+### Approach, landing and recovery
+
+Terminal guidance combines runway-referenced approach correction, adaptive flare entry, measured sink-rate feedback, touchdown prediction and near-ground energy compensation. Independent main- and nose-wheel observations govern touchdown, bounce assessment and rate-damped derotation. Stopping-margin estimates and measured deceleration guide coordinated reverse thrust, spoilers and brakes, with deployment readback and reverse-stow protection.
+
+Eligible unstable approaches can initiate autonomous go-around and recovery. Normal direct-feedback missions support up to four bounded circuits, subject to measured fuel and flight conditions. Candidate runways and alternate routes are screened against available wind, aircraft health, fuel, geometry and terrain; recovery FMS staging and attempt-specific evidence preserve the integrity of rerouting.
+
+Normal missions reach a verified low-speed arrival-runway state and return control to the pilot. Specialist fault and gain-trial missions use distinct runway-stop criteria. Either terminal outcome requires independent native acknowledgement.
 
 ```mermaid
 stateDiagram-v2
     direction TB
     [*] --> Preparing
-    Preparing --> Active: Route / aircraft readiness
+    Preparing --> Mission: Readiness verified
 
-    state "Physics mission" as Active {
-        direction TB
+    state "Closed-loop physics mission" as Mission {
         [*] --> Takeoff
-        Takeoff --> Airborne: Measured liftoff
-        Airborne --> Approach: Arrival guidance
-        Approach --> Flare: Terminal entry gate
-        Flare --> Contact: Verified touchdown
-        Contact --> Rollout: Sustained wheel support
-        Rollout --> [*]: Terminal conditions satisfied
-        Approach --> Recovery: Recoverable instability
-        Flare --> Recovery: Eligible near-ground abort
-        Recovery --> Approach: Verified recovery and new approach
+        Takeoff --> Enroute: Observed liftoff
+        Enroute --> Approach: Arrival guidance
+        Approach --> Flare: Terminal entry
+        Flare --> Contact: Measured touchdown
+        Contact --> Rollout: Verified wheel support
+        Rollout --> [*]: Terminal readiness
+        Approach --> Recovery: Eligible instability
+        Flare --> Recovery: Eligible go-around
+        Recovery --> Approach: Verified airborne recovery
     }
 
-    Active --> Terminal: Mission reaches terminal state
-    Terminal --> Handover: Eligible normal mission
-    Terminal --> Stop: Runway-stop scenario
-    Handover --> Complete: Native release confirmed
-    Stop --> Complete: Native stop confirmed
+    Mission --> Terminal: Execution complete
+    Terminal --> Handover: Normal mission
+    Terminal --> RunwayStop: Specialist scenario
+    Handover --> Completed: Release acknowledged
+    RunwayStop --> Completed: Stop acknowledged
     Preparing --> Protected: Readiness failure
-    Active --> Protected: Hard protection / exhausted recovery
+    Mission --> Protected: Hard protection or exhausted recovery
     Terminal --> Protected: Terminal evidence failure
-    Protected --> Interrupted: Release / stop assessment
-    Complete --> [*]
+    Protected --> Interrupted: Release assessed
+    Completed --> [*]
     Interrupted --> [*]
 ```
 
-Normal missions may transition through bounded go-around attempts (up to four in eligible direct-feedback missions), recovery-route selection and verified pilot handover. Landing quality is independently assessed from measured observations, rather than inferred from successful mission termination.
+The landing reviewer derives touchdown dynamics, contact order, rollout performance, runway use and terminal acknowledgement from raw observations. A completed mission is not automatically a qualified landing.
 
-## Engineering Capabilities
+## Aircraft Systems and Flight Engineering
 
-| Domain | Core implementation |
-| --- | --- |
-| **Mission & navigation** | Archive-free runway-to-runway planning; directed airway graph, AIRAC consistency, supported SID/STAR/approach legs, altitude and speed constraints, FMS integration, bounded HGT terrain corridors. [Source](apps/server/src/live-flight/mission.ts) |
-| **Guidance & flight control** | Route-progress projection, lateral/vertical tracking, energy regulation, mass/configuration-dependent gain scheduling, command shaping, control authority and feedback continuity. [Source](apps/server/src/live-flight/route.ts) |
-| **Precision landing** | Adaptive flare, predicted touchdown geometry, sink-rate regulation, runway reserve, independent wheel-contact sequencing, bounce recovery, derotation and coordinated reverse/spoiler/brake control. [Source](apps/server/src/live-flight/landing-precision.ts) |
-| **Recovery & diversion** | Instability detection, bounded go-around circuits, runway/alternate screening, fuel and terrain checks, recovery guidance and eligible FMS restaging. [Source](apps/server/src/live-flight/recovery.ts) |
-| **Fault-tolerant control** | Temporal three-source airspeed/altitude voting, common-mode veto, fault isolation, residual-authority identification, bounded control reconfiguration and degraded-mode protection. [Source](apps/server/src/live-flight/fault-control.ts) |
-| **Aircraft systems** | 20 subsystem switch channels and 15 control-request registers with independent readback; aircraft health monitoring, latched faults, trim and configuration feedback. [Source](native/xplane-plugin/include/xmc/subsystem_manager.hpp) |
-| **System identification** | Coupled six-state response estimation, linear/nonlinear model candidates, independent validation, gain screening, bounded simulator trials and baseline fallback. [Source](apps/server/src/live-flight/coupled-identification.ts) |
-| **Performance engineering** | Mass and CG/trim continuity, thrust response, mission fuel budgeting, runway performance models and independent holdout calibration. [Source](apps/server/src/live-flight/performance-calibration.ts) |
-| **Native real-time integration** | C++20 XPLM flight-loop interface, sequenced authenticated UDP, command/readback tracking, ownership interlocks, watchdogs and bounded interruption handling. [Source](native/xplane-plugin) |
-| **Flight data engineering** | ADS-B trajectory reconstruction with shape-preserving Hermite interpolation; source-timed JSONL/GZIP archives, CRC-32 validation, telemetry gaps, provenance and engineering exports. [Source](apps/server/src/live-flight/trajectory.ts) |
+### Fault-tolerant control
 
-Published procedures, terrain coverage, simulator fault availability and aircraft-system support are subject to the implemented data and model constraints. Fitted controller gains are not automatically activated.
+Temporal three-source airspeed and barometric-altitude voting, attitude-disagreement monitoring and common-mode veto distinguish inconsistent sensors from usable observations. Isolation and recovery require sustained evidence; confirmed system faults are retained across unavailable telemetry.
 
-### Flight operation modes
+The residual-authority estimator identifies local control-surface and angular response from measured inputs, with excitation and independent validation checks. The fault controller uses observed authority to select bounded gain adjustments, degraded guidance limits, integrator inhibition, autopilot release or protective termination.
 
-| Live | Plan | Replay |
-| --- | --- | --- |
-| Live airborne B738 ADS-B tracking with optional player-aircraft synchronization. | Independently generated mission flown against X-Plane's physics using measured feedback. | Historical ADS-B trajectory inspection, reconstruction and synchronized replay. |
+The failure catalog defines **409 candidate simulator fault selectors**, with runtime availability, explicit selector ownership, scheduled fault injection and independent readback. Representative scenarios exercise isolation, degradation and recovery without assuming universal fault tolerance.
 
-External-path replay does not represent measured original aircraft controls or physical system behavior.
+### Aircraft subsystem engineering
+
+The native interface supports **20 subsystem switch channels** and **15 control-request registers**, distinguishing matched, mismatched, unavailable and inhibited observations. Supported normal startup and configuration requests span electrical, hydraulic, fuel, environmental and anti-ice systems; trim and flight controls remain subject to ownership and response checks. Engine behavior, aircraft health, surface response, gear, wheel support and reverse deployment are observed separately from requests. Register readback is not treated as proof of physical subsystem output.
+
+### Flight dynamics identification and control-law calibration
+
+Passive response identification includes a coupled six-state local model of body-axis velocities and angular rates:
+
+$$
+\mathbf{x}=[u,v,w,p,q,r]^{\mathsf T},
+\qquad \dot{\mathbf{x}}\approx W\,\Phi(\mathbf{x},\boldsymbol{\delta},\theta,\varphi),
+$$
+
+The feature vector incorporates measured control inputs and attitude; nonlinear candidates add aileron–rudder and elevator–throttle interaction terms. The local observational fit does not replace X-Plane’s flight dynamics.
+
+Candidate models must pass excitation, continuity, domain and held-out accuracy checks. Gain candidates are screened against the baseline before any explicitly opted-in, source-bound simulator trial.
+
+```mermaid
+flowchart LR
+    A["Measured response"] --> B["Local regime / feature extraction"]
+    B --> C["Linear & nonlinear fits"]
+    C --> D{"Independent validation"}
+    D -->|Reject| X["No candidate promotion"]
+    D -->|Accept| E["Baseline / candidate screening"]
+    E --> F["Bounded simulator gain trial"]
+    F --> G{"Independent trial review"}
+    F -->|Abort| H["Baseline fallback"]
+    G -->|Evidence accepted| J["Reviewed calibration result"]
+    G -->|Failed / incomplete| X
+```
+
+Trial gains use bounded ramps with latched abort and baseline fallback. Fitted gains are never promoted automatically.
+
+### Aircraft performance modeling
+
+Performance estimation uses mass, CG/trim, measured thrust response, density, airspeed and runway observations. Mass continuity distinguishes measured, last-valid and nominal values; CG/trim and thrust fits are checked against independent observations, with inaccurate or out-of-domain estimates rejected.
+
+The fuel model accounts for phase consumption, contingency, alternate profiles and reserves; recorded fuel flow and tank changes support whole-mission calibration. Runway models evaluate measured takeoff roll, deceleration and surface-condition-specific fits. Weather and handling audits retain signed wind disturbances, attitude/rate continuity, actuator slew and normal-load response. These models and criteria are experimental, not approved aircraft performance limits.
+
+## Native Integration and Flight Data
+
+The C++20 XPLM plugin integrates with the simulator flight loop and DataRefs through authenticated UDP. Independent ownership checks, latest-input coalescing, sequenced commands, watchdogs and applied-control readback support a bounded feedback loop. Telemetry capture reaches **up to 40 Hz**, subject to flight-loop cadence and accepted packets, with source clocks kept distinct from network arrival time.
+
+Real-world flight data is sourced from ADS-B feeds and historical archives, with streaming ingestion and a local SQLite catalog. Live synchronization uses bounded prediction; historical playback reconstructs irregular fixes with shape-preserving Hermite interpolation and supported altitude/heading processing. External-path synchronization does not recover the original aircraft’s controls or systems state.
+
+Flight acquisition records streaming `.xmc.jsonl` or `.xmc.jsonl.gz` packages with source timing, sequence identity, provenance, gaps and CRC-32 integrity checks. Recorder supports archive import, synchronized replay, event review and JSON/CSV export. The Python reporting tool produces standalone PDF/HTML debriefs.
 
 ## Operations Workstation
 
-| Workspace | Engineering function |
-| --- | --- |
-| **Flight Deck** | PFD/FMA, systems and engine indications, 2D navigation and 3D flight path. |
-| **Dispatch** | Mission planning, physics execution, synchronization, replay and recovery monitoring. |
-| **Avionics** | Propulsion, electrical, hydraulic, environmental, controls, gear and crew-alert synoptics. |
-| **Analytics** | 76 live trend channels, common cursor, gap-preserving reduction, six envelope/performance panels. |
-| **Recorder** | Flight recording, event markers, archive playback and JSON/CSV export. |
-| **Telemetry** | Link health, command timing, native packet counters and raw observations. |
+The desktop workspace provides a **Flight Deck** with primary instrumentation, FMA, engine/configuration indications and 2D/3D navigation views; **Dispatch** for physics missions, live synchronization and replay; and **Avionics** for subsystem synoptics, air-data comparison and alert history. **Recorder** handles session capture and playback, while **Telemetry** exposes packet counters, timing and raw values.
 
-**Mobile Cockpit:** quaternion-relative device orientation, calibrated pitch/roll inputs, throttle, configuration controls and authority feedback through a paired session.
+**Analytics** organizes **76 live trend channels** into **32 unit-specific lanes** across trajectory, navigation, aerodynamics, forces, propulsion, flight controls, atmosphere and systems. Common cursors and extrema-preserving reduction retain gaps. Six performance panels cover V–n reference, altitude–airspeed, AoA–airspeed, engine symmetry, EGT–N1 and wind/propulsion assessment, supplemented by energy-height and lift-to-drag metrics.
 
-**Flight instrumentation:** trajectory, navigation, attitude, rates, aerodynamic forces and moments, propulsion, control readback, atmosphere and aircraft systems; V–n reference envelope, speed/altitude, AoA, engine symmetry, EGT, wind, energy height and lift-to-drag analysis.
+The paired **Mobile Cockpit** maps quaternion-relative orientation to calibrated pitch/roll input, with throttle and configuration controls, instrumentation and authority feedback. Pairing and explicit arming remain separate from permission to control the aircraft.
 
-## Verification
+## Engineering Verification
+
+The **19-gate integrated qualification framework** independently reviews flight-control and landing quality, gain trials, weather and handling, system readback, fault isolation and authority, aircraft-performance fits, mission execution and evidence integrity.
 
 ```mermaid
 flowchart TB
-    subgraph INPUT["INDEPENDENT EVIDENCE"]
+    subgraph E["EVIDENCE INPUTS"]
         direction LR
-        SRC["Source + runtime identity"]
-        CI["CI and native regression records"]
-        SIM["Same-build native flight reports"]
-        SET["Independent training / holdout sessions"]
+        S["Source / runtime identity"]
+        C["CI and native test records"]
+        F["Native flight reports"]
+        H["Independent training and holdout"]
     end
+    S --> V["Same-build evidence validation"]
+    C --> V
+    F --> V
+    H --> V
+    V --> FC["FC · Guidance and landing"]
+    V --> SYS["SYS / FTC · Systems and fault response"]
+    V --> PERF["PERF · Aircraft performance"]
+    V --> MIS["MIS · Mission execution"]
+    V --> QA1["QA-01 · Landing review"]
+    FC --> QA2["QA-02 · Integrated review"]
+    SYS --> QA2
+    PERF --> QA2
+    MIS --> QA2
+    QA1 --> QA2
+    QA2 --> D{"Measured violations?"}
+    D -->|Yes| FAIL["FAIL"]
+    D -->|No| A{"Required evidence missing?"}
+    A -->|Yes| UNVERIFIED["UNVERIFIED"]
+    A -->|No| PASS["PASS"]
 
-    subgraph GATES["19-GATE ENGINEERING QUALIFICATION"]
-        direction LR
-        FC["FC · Flight control"]
-        SYS["SYS · Aircraft systems"]
-        FTC["FTC · Fault tolerance"]
-        PERF["PERF · Performance"]
-        MIS["MIS · Mission execution"]
-        LD["QA · Landing quality"]
-    end
-
-    SRC --> VALID["Identity and evidence validation"]
-    CI --> VALID
-    SIM --> VALID
-    SET --> VALID
-    VALID --> GATES
-    GATES --> QA["QA-02 · Integrated review"]
-    QA --> FAIL{"Measured violation?"}
-    FAIL -->|Yes| REJECT["FAIL"]
-    FAIL -->|No| MISSING{"Missing required evidence?"}
-    MISSING -->|Yes| UNKNOWN["UNVERIFIED"]
-    MISSING -->|No| PASS["PASS"]
-
-    classDef process fill:#15394a,stroke:#5593b2,color:#f1f7fa
-    classDef pass fill:#e5f4eb,stroke:#55866b,color:#20482f
-    classDef fail fill:#fbe9e9,stroke:#b96262,color:#641e1e
-    classDef unknown fill:#fff2df,stroke:#b18a4a,color:#694712
-    class VALID,FC,SYS,FTC,PERF,MIS,LD,QA process
-    class PASS pass
-    class REJECT fail
-    class UNKNOWN unknown
+    classDef result fill:#e7f3eb,stroke:#658c72,color:#214532
+    classDef reject fill:#fae9e9,stroke:#b46767,color:#691f1f
+    classDef pending fill:#fff2df,stroke:#ba965e,color:#694712
+    class PASS result
+    class FAIL reject
+    class UNVERIFIED pending
 ```
 
-Qualification requires independent, same-build simulator evidence; mission completion or automated test success alone cannot establish flight quality.
-
-[Integrated qualification](scripts/qualify-integrated.cjs) · [Release integrity](scripts/check-maturity-release.cjs) · [Controller calibration](scripts/calibrate-controller.cjs) · [Performance calibration](scripts/calibrate-performance.cjs) · [Quality Checks](.github/workflows/checks.yml)
+The reviewer checks release identity, CI records, report coverage and independent calibration/validation sessions before evaluating the prerequisite gates. A measured violation produces `FAIL`; missing evidence remains `UNVERIFIED`. `PASS` requires all applicable gate evidence to qualify. Automated regression or mission completion alone cannot establish simulator qualification. GitHub Actions runs application checks on Linux and native core tests on Linux, macOS and Windows.
 
 ## Getting Started
 
-**Requirements:** X-Plane 12, Node.js 24, pnpm 12. Supported physics flight requires the stock Laminar Research Boeing 737-800 and matching native plugin.
+**Requirements:** X-Plane 12, Node.js 24, pnpm 12 and a modern browser. Supported autonomous player-aircraft control requires the stock Laminar Research Boeing 737-800 and a compatible native plugin.
 
 ```powershell
 git clone --branch redesign/workspace-ui https://github.com/hwspen7/XMC-FlightOps.git
 cd XMC-FlightOps
+
 pnpm install
 Copy-Item .env.example .env
 pnpm build
 pnpm start:server
 ```
 
-Open [localhost:3000/?view=desktop](http://127.0.0.1:3000/?view=desktop). For development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals.
+Open **http://127.0.0.1:3000/?view=desktop**. For frontend development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals, with the backend on port 3000.
 
-### Native plugin
+### Native simulator interface
 
-Windows native compilation requires CMake 3.20+, Visual Studio C++ tools and the separately downloaded X-Plane SDK.
+The Windows native build requires CMake 3.20+, Visual Studio C++ tools and the official X-Plane SDK, obtained separately.
 
 ```powershell
 cmake -S native/xplane-plugin -B build/native -A x64 -DXPLANE_SDK_DIR="C:/path/to/XPlaneSDK"
 cmake --build build/native --config Release
 ```
 
-Install `win.xpl` in `<X-Plane 12>/Resources/plugins/XPlaneMotionController/64/`. Configure [controller.conf](native/xplane-plugin/config/controller.conf.example) alongside the directory. Use matching shared tokens and `XPLANE_TRANSPORT=native` in [`.env`](.env.example). Set `XMC_SIM_ROOT` for local navigation data and optionally `XMC_TERRAIN_ROOT` for local HGT terrain tiles.
+Install `win.xpl` under the simulator's `Resources/plugins/XPlaneMotionController/64/` directory and configure `controller.conf` alongside `64/`, using the included example. Set `XPLANE_TRANSPORT=native` and matching `NATIVE_SHARED_TOKEN` values. The application defaults to local standard UDP with control output disabled; enable `XPLANE_OUTPUT_ENABLED` only for a separate supervised simulator session. Set `XMC_SIM_ROOT` to the local X-Plane installation and, where required, `XMC_TERRAIN_ROOT` to local HGT tiles.
 
-Output is disabled by default. Begin with monitoring and enable simulator controls explicitly in a separate supervised session. For phone motion sensors, configure trusted LAN HTTPS with [setup-iphone-https.ps1](scripts/setup-iphone-https.ps1).
+For mobile access, configure trusted LAN HTTPS using `scripts/setup-iphone-https.ps1`. Keep native traffic and credentials restricted to trusted hosts; update the application and plugin together.
 
-### Build & test
+### Local verification and reporting
 
 ```powershell
 pnpm typecheck
@@ -297,29 +322,30 @@ cmake --build build/native --config Debug
 ctest --test-dir build/native -C Debug --output-on-failure
 ```
 
-GitHub Actions runs application checks on Linux and native core tests on Linux, Windows and macOS. Native core tests do not require the official SDK.
-
-### Offline debrief
-
-Export a JSON recording from Recorder, then generate PDF/HTML reports:
+Native core tests do not require the official SDK. To generate a standalone debrief, export the Recorder's JSON file:
 
 ```powershell
 python -m pip install -r analysis/requirements.txt
 python analysis/flight_report.py xplane-flight-record.json --output flight-report.pdf --html flight-report.html
 ```
 
-## Codebase
+## Technology & Repository
 
-| Layer | Implementation |
-| --- | --- |
-| [apps/server](apps/server) | Node.js 24 · NestJS 11 · TypeScript · WebSocket/UDP · autonomy and evidence |
-| [native/xplane-plugin](native/xplane-plugin) | C++20 · XPLM SDK · native control and telemetry · CMake |
-| [apps/web](apps/web) | React 19 · TypeScript · Vite 7 · desktop and mobile workstation |
-| [packages/shared](packages/shared) | Shared protocol, telemetry and mission contracts |
-| [scripts](scripts) · [analysis](analysis) | Calibration, qualification, integrity checks and Python reports |
+```text
+XMC-FlightOps/
+├── apps/server/             # Autonomy, mission planning, control and evidence
+├── apps/web/                # STRATOS desktop and mobile cockpit
+├── packages/shared/         # Shared protocol and telemetry contracts
+├── native/xplane-plugin/    # C++20 XPLM simulator integration
+├── analysis/                # Offline engineering reports
+├── scripts/                 # Calibration, qualification and deployment tooling
+└── runtime/                 # Tracked Windows runtime
+```
 
-## License
+**Core stack:** C++20 · XPLM SDK · TypeScript · Node.js 24 · NestJS 11 · WebSocket · UDP · React 19 · Vite 7 · Python · CMake · pnpm · Vitest · CTest.
 
-Copyright © 2026 Spencer Qin. [PolyForm Noncommercial License 1.0.0](LICENSE).
+## License & Scope
 
-**Simulation use only.** STRATOS is not certified avionics, dispatch, flight-training or real-world flight-control software. X-Plane is a trademark of Laminar Research; this project is independent and not endorsed by Laminar Research.
+Copyright © 2026 Spencer Qin. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
+
+**Simulation use only.** STRATOS is not certified avionics, dispatch, flight-training or real-world flight-control software. Its analytical and control outputs must not be used for actual aviation decisions. X-Plane is a trademark of Laminar Research; this project is independent and not endorsed by Laminar Research.
