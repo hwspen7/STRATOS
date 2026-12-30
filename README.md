@@ -1,314 +1,235 @@
-<div align="center">
-
 # STRATOS
 
-**Flight Autonomy & Aerospace Engineering**
+**STRATOS** is a flight autonomy and aerospace engineering platform for X-Plane 12. It plans and flies missions with the stock Laminar Research Boeing 737-800, from takeoff to low-speed handover on the arrival runway. The flight agents command the aircraft's controls. X-Plane computes the motion, engine response and wheel loads that drive the next control update.
 
-[![Quality Checks](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml/badge.svg?branch=redesign%2Fworkspace-ui)](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml)
-![X-Plane 12](https://img.shields.io/badge/Simulator-X--Plane%2012-24566c)
-[![License](https://img.shields.io/badge/License-PolyForm%20NC%201.0-64748b)](LICENSE)
+A single flight may include several approaches. When a go-around leads to a runway change, STRATOS must establish a climb, verify that the flight management system (FMS) has accepted the new arrival, and keep the two approaches separate during landing review. An attempt identifier connects those decisions to the recorded aircraft response.
 
-</div>
+## Flight Architecture
 
-STRATOS is an integrated flight autonomy and aerospace engineering platform for X-Plane 12. It combines independent mission planning, autonomous flight execution, closed-loop guidance and control, fault-tolerant aircraft management, system identification, and evidence-driven engineering validation.
-
-The platform's central principle is **physics-driven autonomy**: STRATOS determines mission decisions and aircraft control demands, while X-Plane determines the physical response of the aircraft. Observed flight dynamics, propulsion, system state and ground contact close the control loop and provide the evidence against which mission execution and aircraft performance are evaluated.
-
-## System Architecture
-
-The architecture separates mission intelligence, real-time control, native simulator integration and engineering verification. A TypeScript application executes flight logic and exposes operational services; a C++20 XPLM plugin provides aircraft-level control arbitration, instrumentation and independently acknowledged state transitions. The workstation and mobile cockpit share the application protocol without owning the autonomous control loop.
+The React workstation sends mission requests over WebSocket to a NestJS server. The server runs the flight agents independently of the browser's display rate. Inside X-Plane, a C++20 plugin reads simulator DataRefs through the XPLM SDK, arbitrates control ownership and reports which commands it applied.
 
 ```mermaid
-flowchart TB
-    subgraph OPS["Operational interfaces"]
-        D["Desktop workstation"]
-        M["Mobile cockpit"]
-        G["Session gateway"]
-        D <-->|WebSocket| G
-        M <-->|Paired session| G
-    end
-
-    subgraph AUTO["Flight autonomy"]
-        P["Mission & profile planner"]
-        S["LiveSession"]
-        E["RouteExecution"]
-        C["RoutePilot"]
-        H["Air data, aircraft health & residual authority"]
-        R["Recovery & protection"]
-        P --> S --> E --> C
-        H --> C
-        H --> R --> E
-    end
-
-    NAV["Local navigation, scenery & elevation"] --> P
-    ADSB["ADS-B & historical archives"] --> S
-    G <--> S
-
-    subgraph NATIVE["Native simulator interface"]
-        B["Native transport & feedback validation"]
-        X["C++20 / XPLM plugin"]
-        F["X-Plane aircraft dynamics"]
-        B -->|Sequenced commands| X
-        X -->|State & applied acknowledgements| B
-        X -->|Authorized controls| F
-        F -->|Physical response| X
-    end
-
-    C -->|Physics-flight demands| B
-    S -->|Synchronization / terminal requests| B
-    G -->|Manual input| B
-    B --> S
-    B --> H
-    B --> G
-
-    subgraph VERIFY["Engineering evidence"]
-        REC["Flight evidence & recorder"]
-        V["Independent engineering review"]
-        Q["Integrated qualification"]
-        REC --> V --> Q
-    end
-
-    B --> REC
-    S --> REC
-    E --> REC
+flowchart LR
+    D(Dispatch) --> A[Flight agents]
+    P[Route planner] --> A
+    A <--> B[Native bridge]
+    B <-->|UDP| N[XPLM plugin]
+    N <--> X(X-Plane 12)
+    B --> W(Flight Deck)
+    B --> R[(Recorder)]
+    style A fill:#163755,stroke:#426d92,color:#fff
 ```
 
-The control path is independent of the presentation layer. Autonomous physics flight, manually commanded inputs and external-path synchronization use distinct control-ownership mechanisms. Recorded observations retain source identity, timing and execution context so that the resulting behavior can be reviewed independently.
+In **physics flight**, the server and plugin exchange sequenced commands and measured state over authenticated UDP. The aircraft can deviate from the plan, and the controller corrects the error.
+
+**Track synchronization** follows live or archived ADS-B positions. A local SQLite catalog indexes historical flights. STRATOS predicts live positions over a bounded interval and interpolates irregular historical fixes with shape-preserving Hermite curves. A reconstructed track can show where an aircraft flew, but cannot establish which control inputs produced that motion.
 
 ## Autonomous Flight Agents
 
-### Mission Planning & Flight Management
+Three deterministic components share responsibility for a flight. `LiveSession` accepts native observations and manages control ownership. `RouteExecution` advances the mission and coordinates the FMS. `RoutePilot` turns the active route and measured aircraft state into commands for pitch, roll, yaw and thrust.
 
-The planning subsystem resolves runway geometry from installed scenery and constructs a flight profile independently of recorded aircraft trajectories. For published routes, it searches a directed airway graph with distance-weighted costs, AIRAC consistency, altitude restrictions and minimum off-route altitude (MORA) coverage. Supported SID, STAR and approach legs preserve typed fix identities, procedure transitions, and altitude and speed constraints. Missing or incompatible navigation coverage prevents route acceptance rather than silently substituting an unsupported segment.
+### From runway geometry to an executable route
 
-The resulting mission includes runway-relative departure and arrival geometry, climb and descent profiles, speed references and primary/alternate route identity. Optional HGT elevation tiles support terrain-corridor screening, including diversion routes. Native FMS staging reduces route geometry while preserving mandatory procedure fixes and vertical-profile fidelity; loaded waypoints and active-leg readback establish agreement between the planned mission and simulator guidance. Terrain screening and published-procedure support are limited to the implemented local-data coverage, not certified navigation or obstacle clearance.
+Dispatch resolves runway endpoints from installed scenery. For airway routes, the planner checks the AIRAC cycle and searches a directed graph by distance. It excludes segments that violate altitude restrictions or lack minimum off-route altitude (MORA) coverage. Supported SID, STAR and approach procedures retain their named fixes, transitions and crossing restrictions.
 
-### Autonomous Mission Execution
+An explicitly requested procedure must resolve. In automatic mode the planner can fall back from published procedures to airways and then to generated geometry, recording the reason. The planner builds a separate route and fuel estimate for the alternate airport. When terrain screening is required, it checks both corridors against local HGT elevation tiles and rejects missing coverage.
 
-The Flight Agents are cooperating deterministic execution components. `LiveSession` governs mission lifecycle, ownership and feedback acceptance; `RouteExecution` coordinates phase transitions, surface operations, FMS staging and guidance authority; `RoutePilot` generates closed-loop control demands and manages terminal flight. Aircraft health, sensor integrity, remaining fuel and control authority inform execution and recovery decisions.
+The native interface accepts **up to 96 FMS fixes**. STRATOS reserves the endpoints and mandatory procedure fixes, then repeatedly splits the segment with the largest normalized lateral or altitude error. This preserves vertical features such as the top of descent even along a straight airway.
 
-```mermaid
-stateDiagram-v2
-    [*] --> Preparation
-    Preparation --> Departure: Readiness verified
-    Departure --> Enroute: Liftoff and climb
-    Enroute --> Approach: Arrival guidance
-    Approach --> Flare: Terminal entry
-    Flare --> Contact: Main-wheel contact observed
-    Contact --> Rollout: Wheel support and derotation verified
-    Rollout --> Terminal: Terminal criteria satisfied
+### Changing the arrival after a go-around
 
-    Approach --> Recovery: Eligible instability
-    Flare --> Recovery: Eligible missed approach
-    Recovery --> Approach: Verified recovery guidance
-    Recovery --> Interrupted: Recovery unavailable
-
-    Preparation --> Interrupted: Readiness failure
-    Terminal --> Handover: Normal mission
-    Terminal --> RunwayStop: Specialist scenario
-    Handover --> Completed: Release acknowledged
-    RunwayStop --> Completed: Stop acknowledged
-    Terminal --> Interrupted: Terminal evidence failure
-    Completed --> [*]
-    Interrupted --> [*]
-```
-
-An eligible unstable approach may trigger autonomous go-around, alternate-runway selection or diversion. Normal direct-feedback missions support up to four bounded recovery circuits, subject to fuel, runway geometry, wind, terrain, aircraft health and valid feedback. Recovery preserves attempt identity and requires renewed FMS staging and native readback where applicable. A hard protection failure can interrupt execution at any phase; the state diagram shows the principal mission progression, not every protective transition.
-
-## Guidance, Navigation & Control
-
-### Closed-Loop Control
-
-Guidance computes references from route progress, cross-track error, runway alignment, vertical profile and measured aircraft energy. Lateral, vertical and speed-control laws adapt to indicated airspeed, mass and configuration through gain scheduling. Rate-bounded command shaping and actuator limits constrain the resulting pitch, roll, rudder and thrust demands; native autopilot/FMS authority is accepted only after verified mode capture.
-
-The controller integrates against advancing simulator time rather than network-arrival time. Source-clock continuity, frame sequence, freshness, command acknowledgement and ownership determine whether an observation is eligible to advance control. Bounded observation-only intervals and stationary holds do not manufacture unobserved aircraft motion or contact dwell; unrecoverable feedback loss requests protective termination.
+If an approach becomes unstable, the agents evaluate aircraft health, wind, fuel, geometry and terrain before selecting a recovery path. Normal direct-feedback missions allow up to four recovery circuits when conditions permit. For missions with a loaded FMS plan, the original plan stays active while the plugin stages a replacement.
 
 ```mermaid
-sequenceDiagram
-    participant F as X-Plane flight model
-    participant N as Native plugin
-    participant B as Native bridge
-    participant A as Flight Agent execution
-    participant C as Guidance and control
-    participant R as Evidence recorder
-
-    loop Observed simulator intervals
-        F->>N: Aircraft state and applied controls
-        N->>B: Source-clocked telemetry and command ACK
-        B->>A: Native observation
-        B->>R: Record observed state
-        alt Advancing and valid feedback
-            A->>C: Route reference, health, state and measured dt
-            C->>C: Guidance, gain scheduling and protection
-            C-->>A: Bounded control demand
-            A->>B: Sequenced request
-            B->>N: Authenticated command
-            N->>F: Apply authorized inputs
-            A->>R: Record decision and control evidence
-        else Eligible interruption
-            A->>A: Bounded observation or stationary hold
-        else Feedback or authority failure
-            A->>B: Protective stop or release request
-            B->>N: Terminate native control
-            N-->>B: Terminal readback
-            B-->>A: Acknowledged or unverified outcome
-        end
-    end
+flowchart LR
+    A(Go-around) -->|Same runway| B[Rejoin circuit]
+    A -->|New route| C[Stage fixes]
+    B --> D(Approach)
+    C --> E{Readback}
+    E -->|Match| D
+    E -->|Conflict| F(Stop transfer)
+    style E fill:#163755,stroke:#426d92,color:#fff
 ```
 
-### Approach, Landing & Ground Dynamics
+In one regression test, a three-fix arrival replaces another of the same length. The loaded count stays at three, so it cannot distinguish the new plan from a stale acknowledgement. STRATOS checks each transfer step, then verifies the attempt identifier and active leg before accepting the replacement. A separate check blocks managed vertical guidance if the simulator reports a conflicting altitude constraint.
 
-Terminal control combines runway-relative approach correction, adaptive flare initiation, touchdown-point prediction, measured sink-rate feedback and near-ground energy compensation. Independent main-wheel and nose-wheel observations determine contact order, bounce assessment and rate-damped derotation. Ground control coordinates reverse thrust, spoilers and brakes using stopping margin, measured deceleration and deployment readback, including reverse-stow protection.
+## Guidance, Navigation and Control
 
-Normal missions complete at a verified low-speed condition on the arrival runway and return authority to the pilot before manual runway exit. Specialist fault and gain-trial missions apply separate runway-stop criteria. Successful execution requires independent terminal acknowledgement; landing qualification additionally evaluates contact dynamics, runway use and rollout evidence.
+The lateral loop tracks route progress, cross-track error and runway alignment. Vertical guidance coordinates pitch and thrust against altitude, flight-path and airspeed errors. The controller schedules gains by indicated airspeed, mass and flap configuration, then limits how quickly demands can change. Before transferring control to the native autopilot, STRATOS verifies that the requested mode has engaged.
 
-## Flight Dynamics & Aircraft Engineering
+```mermaid
+flowchart LR
+    S(Native frame) --> V[Verify feedback]
+    V -->|Valid| C[Update controls]
+    C --> X[X-Plane]
+    X -->|Measured response| S
+    V -->|Eligible gap| H[Observe or hold]
+    V -->|Authority lost| T[Stop and release]
+    style V fill:#163755,stroke:#426d92,color:#fff
+```
 
-### Fault-Tolerant Control
+The plugin publishes telemetry at intervals of at least 25 ms, reaching **up to 40 Hz** when the simulator keeps pace. The server checks frame sequence and freshness, then matches each acknowledgement to a command it sent. Using the simulator clock for integration keeps network delay out of the control interval.
 
-The fault-management subsystem combines temporal three-source IAS and barometric-altitude voting with attitude-disagreement checks, a common-mode veto and latched aircraft-health monitoring. Isolation and recovery require sustained observations; confirmed faults are not cleared simply because telemetry becomes unavailable.
+During an eligible interruption the server can observe a moving aircraft without sending new commands, or maintain a brake hold while stationary. The plugin has its own watchdog. A loss of authority or an unrecoverable feedback gap triggers protective termination.
 
-Residual-authority identification estimates local aircraft response to measured control inputs, validating excitation and held-out response before treating a control axis as degraded. The fault controller selects sensor-degraded or limited-control operation using the available observations, constrains guidance envelopes, adjusts gains within bounds, inhibits integrators and releases incompatible autopilot modes. Loss of trustworthy air data or sufficient control authority can require termination. Failure-selector state alone never establishes that an aircraft remains controllable.
+### Touchdown and handover
 
-The simulator fault catalog defines **409 candidate selectors**, subject to runtime availability, explicit ownership and injection/readback checks. Native system integration exposes 20 subsystem switch channels and 15 control-request registers across supported electrical, hydraulic, fuel, environmental, anti-ice and aircraft-configuration functions. The evidence model distinguishes issued commands, register readback and physical subsystem response.
+The flare controller adjusts entry height and thrust using measured sink rate, predicted touchdown position and the aircraft's response near the runway. Separate left-main, right-main and nose-wheel observations distinguish first contact, sustained support, bounce and derotation. A sampling gap cannot count toward continuous wheel contact.
 
-### System Identification & Control-Law Calibration
+During rollout, measured deceleration and remaining runway guide spoiler, reverse-thrust and brake commands. For a normal handover, the aircraft must remain within the runway limits at 15 kt or less, with both main wheels and the nose wheel on the ground and the reversers stowed. The controller requires half a second of continuous readiness. Once the plugin acknowledges release, the pilot takes over for runway exit. Fault and gain-trial scenarios have separate runway-stop criteria.
 
-STRATOS identifies local flight-response models from measured inputs and aircraft motion. Scalar angular-response fits estimate local input effectiveness, rate damping and angular response; a coupled model estimates the derivatives of six air-relative body-velocity and angular-rate states:
+## Flight Dynamics and Fault Tolerance
+
+### Sensor voting and residual control authority
+
+The air-data voter compares pilot, copilot and standby instruments for indicated airspeed and barometric altitude. If the same instrument disagrees with the other two for one second, the voter excludes it from subsequent votes. Reinstatement requires five seconds of continuous agreement across all three sources. The simulator's physics reference can veto a common-mode error, but it never casts a fourth vote. A data gap resets the observation timers while preserving confirmed faults.
+
+STRATOS estimates remaining control authority from the relationship between measured inputs, surface motion and angular response. With a partial loss of authority, it can reduce bank and climb demands and adjust gains on axes with a validated response. Degraded modes freeze integrators and request autopilot release. Loss of a required axis or airspeed consensus in flight can force a stop.
+
+The fault catalog contains **409 candidate X-Plane selectors**. Availability depends on the aircraft and runtime. For a scheduled fault, the review distinguishes the requested failure, the simulator's readback and the observed effect on the aircraft. The same distinction applies to the 20 subsystem switch channels and 15 control-request registers.
+
+### Identifying local flight dynamics
+
+STRATOS groups flight samples by airspeed, mass and configuration. It excludes gear and flap transitions, discontinuous samples and intervals under native autopilot control. Scalar fits estimate angular response on each axis. A coupled model estimates how air-relative body velocities and angular rates change together.
 
 $$
-\mathbf{x}=[u,v,w,p,q,r]^{\mathsf T},\qquad
-\dot{\mathbf{x}}\approx W\,\Phi(\mathbf{x},\boldsymbol{\delta},\theta,\varphi).
+\mathbf{x} = [u,v,w,p,q,r]^{\mathsf T}, \qquad
+\dot{\mathbf{x}} \approx W\,\Phi(\mathbf{x},\boldsymbol{\delta},\theta,\varphi)
 $$
 
-Here, the feature vector incorporates scaled state, control inputs and attitude. Nonlinear candidates extend the baseline with aileron-rudder and elevator-throttle interaction terms. Observations are partitioned by airspeed, mass and aircraft configuration; time-weighted regression uses centered and scaled predictors, with temporal blocks reserved for validation. Ill-conditioned, insufficiently excited or inaccurate fits are rejected. These are conditional observational models, not identified open-loop aerodynamic derivatives or a replacement for X-Plane's flight model.
+The regression weights samples by elapsed time and uses scaled state, control and attitude measurements. A second model adds aileron-rudder and elevator-throttle interactions. Both models describe local closed-loop behavior. Their coefficients depend on the observed flight regime and controller.
 
 ```mermaid
-flowchart TD
-    A["Measured simulator response"] --> B["Continuity, excitation & operating-regime checks"]
-    B --> C["Local scalar and coupled response models"]
-    C --> D{"Blocked holdout validation"}
-    D -->|Reject| X["Retain baseline"]
-    D -->|Accept| E["Baseline comparison & candidate screening"]
-    E --> F{"Eligible candidate"}
-    F -->|No| X
-    F -->|Explicit opt-in| G["Source-bound simulator gain trial"]
-    G -->|Abort| X
-    G --> H["Independent trial comparison"]
-    H -->|Incomplete or unacceptable| X
-    H -->|Accepted evidence| I["Reviewed calibration result"]
+flowchart LR
+    A[(Flight samples)] --> B[Training blocks]
+    B --> L[Linear fit]
+    B --> N[Interaction fit]
+    L --> V[Compare errors]
+    N --> V
+    A -.-> H[Held-out blocks]
+    H --> V
+    style V fill:#163755,stroke:#426d92,color:#fff
 ```
 
-Gain screening compares bounded candidates against the current baseline across local surrogate-response scenarios. Explicitly opted-in simulator trials apply source-bound candidate profiles with bounded gain ramps, latched abort criteria and baseline fallback. Independent training and validation sessions are evaluated separately from trial results. Fitted gains are never automatically promoted.
+The estimator holds out every fourth five-second block and rejects poorly conditioned fits. It compares the two models using the ratio of their root mean square errors (interaction model divided by linear baseline). STRATOS prefers the interaction model only when the mean ratio across all six outputs is below 0.90 and every individual ratio is at most 1.05.
 
-### Aircraft Performance Modeling
+**Gain selection** uses a separate test across flights. STRATOS selects candidates on at least three training sessions, then compares them against the baseline on at least two independent holdout sessions. A simulator trial requires explicit enablement and a profile matching the runtime build. The controller gradually applies the trial gains only within the selected flight regime. An abort restores the baseline and prevents reactivation during that trial.
 
-Performance estimation integrates mass continuity, CG/trim balance, propulsion response, atmospheric conditions, airspeed and runway observations. Mass and fuel estimates retain measured, last-valid or nominal provenance; fitted thrust, CG/trim and runway models are evaluated against separate held-out observations and reject out-of-domain estimates.
+### Performance and fuel
 
-Phase-based fuel planning accounts for mission consumption, contingency, alternate profiles and reserves, with whole-mission tank changes and fuel-flow observations supporting calibration. Takeoff roll and landing deceleration are evaluated using condition-specific runway models. Handling and weather audits include signed wind disturbances, attitude and angular-rate continuity, actuator slew and normal load. These experimental performance estimates are not approved aircraft performance limits.
+Mass estimates distinguish current measurements, the last valid reading and nominal assumptions. STRATOS uses separate calibration and validation flights to evaluate thrust, center-of-gravity and trim relationships, takeoff roll and landing deceleration under different runway conditions.
 
-## Native Integration & Flight Data
-
-The C++20 XPLM integration executes against X-Plane's flight loop and DataRefs. Authenticated UDP, sequenced requests, independent ownership checks, latest-input coalescing, watchdogs and applied-control readback protect the boundary between the application and simulator. Native telemetry targets a nominal 25 ms interval (**up to 40 Hz**, dependent on simulator cadence and accepted packets). Source time, network timing and command acknowledgement remain independently observable.
-
-STRATOS also supports external-path synchronization through live ADS-B feeds and historical archives. Streaming ingestion and a local SQLite catalog support flight selection and playback. Bounded prediction handles live position updates; shape-preserving Hermite interpolation reconstructs irregular historical track samples. This trajectory-synchronization mode is distinct from physics-driven autonomy and does not reconstruct the original aircraft's control inputs or subsystem state.
-
-Flight acquisition records streaming `.xmc.jsonl` or `.xmc.jsonl.gz` packages with source identity, timing, gaps, provenance and CRC-32 integrity checks. Recorded sessions support synchronized playback, event review, JSON/CSV export and offline Python-generated PDF/HTML engineering debriefs.
+The fuel model integrates measured flow by flight phase and tracks which phases still use assumed rates. It budgets taxi, trip fuel, contingency, diversion and reserve separately. When alternate distance is unknown, the total requirement remains unverified. Recorded tank changes provide an independent check on integrated fuel flow.
 
 ## Engineering Workstation
 
-The STRATOS workstation unifies mission operations, aircraft instrumentation and post-flight analysis around a persistent flight session. **Flight Deck** and **Dispatch** provide primary flight instruments, navigation, aircraft configuration and mission management. **Avionics** exposes subsystem synoptics, air-data disagreement and alert history; **Recorder** and **Telemetry** retain acquisition, replay and transport-level diagnostics.
+Start a mission in **Dispatch** and follow its progress on **Flight Deck**, where instruments, active modes and engine indications sit alongside the navigation display. To investigate an airspeed discrepancy, compare the instrument sources and alert history in **Avionics**, then check packet timing in **Telemetry**.
 
-The **Analytics** workspace organizes 76 trend channels into 32 unit-specific plot lanes with synchronized inspection, extrema-preserving reduction and explicit gaps. Six performance panels cover V-n reference, altitude-airspeed, angle-of-attack/airspeed, engine symmetry, EGT-N1 and wind/propulsion assessment, alongside energy-height and lift-to-drag metrics.
+**Analytics** aligns 76 channels across 32 plot lanes grouped by unit. A shared cursor lets an engineer compare pitch demand, sink rate, engine N1 and normal load at the same instant. Downsampling preserves extrema and gaps. Six performance views cover the flight envelope, airspeed relationships, engine symmetry, exhaust temperature and wind effects.
 
-The paired **Mobile Cockpit** maps quaternion-relative device orientation to calibrated pitch/roll input, with throttle, configuration and flight instrumentation. Pairing, explicit arming and control ownership remain separate.
+**Recorder** imports and replays timestamped `.xmc.jsonl` and `.xmc.jsonl.gz` packages with sequence numbers, source metadata and CRC-32 checks. Export a session as JSON or CSV for offline analysis. The Python reporting tool produces PDF and HTML debriefs.
 
-## Verification & Validation
+The **Mobile Cockpit** uses quaternions to measure device rotation from a calibrated neutral position and translates it into pitch and roll commands. Pairing establishes a session. Manual control additionally requires arming and ownership.
 
-Engineering verification is independent of the flight controller's completion flag. The integrated qualification framework evaluates 19 evidence gates covering guidance and landing, gain trials, handling and weather, system readback, fault isolation and residual authority, performance-model validation, mission execution and evidence integrity. Source/runtime identity, CI results, native report coverage and independent calibration/validation sessions must satisfy the relevant prerequisites.
+## Verification and Validation
+
+### Landing quality after a completed flight
+
+After a go-around, the reviewer separates attempts only when a recorded recovery decision falls between them in both simulator time and frame sequence. It then reconstructs wheel contact and checks touchdown dynamics, rollout loads and sampling continuity. The following three regression cases all set the route's completion flag to true. Only the landing evidence changes.
 
 ```mermaid
-flowchart TD
-    A["Source & runtime identity"] --> V["Same-build evidence validation"]
-    B["Software & native test records"] --> V
-    C["Native flight reports"] --> V
-    D["Independent calibration & validation sessions"] --> V
-
-    V --> FC["Flight control & landing"]
-    V --> FTC["Systems & fault-tolerant control"]
-    V --> PERF["Aircraft performance"]
-    V --> MIS["Mission & evidence integrity"]
-
-    FC --> Q["19-gate integrated review"]
-    FTC --> Q
-    PERF --> Q
-    MIS --> Q
-
-    Q --> X{"Measured violation?"}
-    X -->|Yes| FAIL["FAIL"]
-    X -->|No| Y{"Required evidence missing?"}
-    Y -->|Yes| U["UNVERIFIED"]
-    Y -->|No| PASS["PASS"]
+flowchart LR
+    R(Route complete) --> A[All criteria met]
+    R --> B[Main gear bounces]
+    R --> C[Phase data missing]
+    A --> P[PASS]
+    B --> F[FAIL]
+    C --> U[UNVERIFIED]
+    style P fill:#135c4d,stroke:#40937e,color:#fff
+    style F fill:#8e343c,stroke:#bc6670,color:#fff
+    style U fill:#725017,stroke:#b08337,color:#fff
 ```
 
-A measured violation yields `FAIL`; insufficient evidence remains `UNVERIFIED`. `PASS` requires all applicable evidence to qualify. Software regression, mission completion and flight qualification are distinct results.
+Reproduce these synthetic cases without X-Plane after completing the local build.
 
-**Software regression baseline.** On December 30, 2026, the application source at `1a4e5d9` completed `pnpm build` successfully and passed **853 tests across 84 test files** (163 web, 690 server). The suite covers route execution, simulated fault scenarios, landing and contact transitions, response-model validation, telemetry continuity, control ownership and recording. GitHub Actions also defines native-core checks for Linux, macOS and Windows. The reported application regression does not constitute a measured X-Plane qualification campaign.
+```powershell
+pnpm --filter @xplane/server test src/live-flight/landing-qualification.test.ts
+```
+
+### Integrated qualification
+
+Landing quality is one of 18 prerequisites for the final verdict in the **19-gate review**. The reviewer checks that software tests, simulator reports and independent validation flights refer to the same build. It evaluates control performance, weather response, aircraft systems, fault handling and mission execution. A measured violation takes precedence over missing evidence. Every prerequisite must pass for the integrated result to pass.
+
+### Software regression
+
+On Linux, revision `bea5aab` built successfully and passed **853 application tests** across 84 files (163 web and 690 server). All 12 integrated review tests and nine native C++ test executables passed. Simulator qualification requires a separate campaign of recorded X-Plane flights.
 
 ## Getting Started
 
-**Requirements:** X-Plane 12, Node.js 24, pnpm 12 and a modern browser. Physics-driven autonomous player-aircraft control targets the stock Laminar Research Boeing 737-800 and requires the compatible native plugin.
+### Run the workstation locally
+
+Use Node.js 24 and pnpm 12 to match CI. Run the following commands in PowerShell to start the workstation with simulator output disabled.
 
 ```powershell
 git clone --branch redesign/workspace-ui https://github.com/hwspen7/XMC-FlightOps.git
 cd XMC-FlightOps
-
 pnpm install
 Copy-Item .env.example .env
 pnpm build
 pnpm start:server
 ```
 
-Open **http://127.0.0.1:3000/?view=desktop**. For frontend development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals.
+Open [the desktop workstation](http://127.0.0.1:3000/?view=desktop). For development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals. The Vite proxy expects the server on port 3000.
 
-### Native Simulator Integration
+### Connect X-Plane 12 on Windows
 
-On Windows, building the native plugin requires CMake 3.20+, Visual Studio C++ tools and the official X-Plane SDK, obtained separately.
+Autonomous physics flight requires the stock Laminar Research 737-800 and a matching native plugin. Build the plugin with CMake 3.20 or later, Visual Studio C++ tools and the official X-Plane SDK. Replace the SDK path with your local installation.
 
 ```powershell
 cmake -S native/xplane-plugin -B build/native -A x64 -DXPLANE_SDK_DIR="C:/path/to/XPlaneSDK"
 cmake --build build/native --config Release
 ```
 
-Install `win.xpl` in X-Plane's `Resources/plugins/XPlaneMotionController/64/` directory and configure `controller.conf` alongside `64/`, using the included example. Select `XPLANE_TRANSPORT=native` and matching `NATIVE_SHARED_TOKEN` values. The application defaults to local standard UDP with control output disabled; enable `XPLANE_OUTPUT_ENABLED` only for a supervised simulator session. Set `XMC_SIM_ROOT` to the local simulator installation and, if required, `XMC_TERRAIN_ROOT` to local HGT tiles.
+Install the plugin and copy `native/xplane-plugin/config/controller.conf.example` into the following layout under the X-Plane installation.
 
-For mobile access, configure trusted LAN HTTPS using `scripts/setup-iphone-https.ps1`. Restrict native traffic and credentials to trusted hosts and update the application and plugin together.
+```text
+Resources/plugins/XPlaneMotionController/
+├── 64/
+│   └── win.xpl
+└── controller.conf
+```
 
-### Local Verification & Reporting
+Set `XPLANE_TRANSPORT=native` in `.env`. Use the same random secret of at least 32 characters for `NATIVE_SHARED_TOKEN` and the plugin's `token` setting. Point `XMC_SIM_ROOT` at X-Plane and set `XMC_TERRAIN_ROOT` when using local HGT tiles. Keep native UDP on trusted hosts. Restart the server and confirm fresh telemetry before enabling `XPLANE_OUTPUT_ENABLED=true` for a supervised simulator session.
+
+For mobile access, configure trusted LAN HTTPS with `scripts/setup-iphone-https.ps1`.
+
+<details>
+<summary>Run the software checks and generate a flight report</summary>
+
+Run these commands from the repository root. Native core tests use SDK stubs and can run without X-Plane or the official SDK.
 
 ```powershell
 pnpm typecheck
 pnpm build
 pnpm test
+node --test scripts/qualify-integrated.test.cjs
 
-cmake -S native/xplane-plugin -B build/native -A x64
-cmake --build build/native --config Debug
-ctest --test-dir build/native -C Debug --output-on-failure
+cmake -S native/xplane-plugin -B build/core -A x64
+cmake --build build/core --config Debug
+ctest --test-dir build/core -C Debug --output-on-failure
 ```
 
-Native core tests do not require the official SDK. To create a standalone engineering debrief from a Recorder JSON export:
+For a standalone debrief, export the flight as JSON from Recorder and run the following commands with Python.
 
 ```powershell
 python -m pip install -r analysis/requirements.txt
 python analysis/flight_report.py xplane-flight-record.json --output flight-report.pdf --html flight-report.html
 ```
 
-## Technology
+</details>
 
-C++20 · XPLM SDK · TypeScript · Node.js 24 · NestJS 11 · React 19 · Vite 7 · WebSocket · UDP · SQLite · Python · CMake · CTest · pnpm · Vitest
-
-## License & Scope
+## License and Scope
 
 Copyright © 2026 Spencer Qin. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 
-STRATOS is experimental simulation software, not certified avionics, dispatch, flight-training or real-world flight-control software. Its control and analytical outputs must not be used for real-world aviation decisions. X-Plane is a trademark of Laminar Research. STRATOS is independent and not endorsed by Laminar Research.
+STRATOS is experimental software for simulation only. Do not use its control outputs, performance estimates or terrain checks for real-world flight operations, dispatch or training. X-Plane is a trademark of Laminar Research. STRATOS is independent of Laminar Research.
