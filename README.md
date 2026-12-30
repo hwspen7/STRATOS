@@ -1,84 +1,134 @@
 <div align="center">
 
-# S T R A T O S
+# STRATOS
 
-**FLIGHT OPERATIONS · TELEMETRY · NATIVE CONTROL SUITE FOR X-PLANE 12**
+**Flight Operations & Engineering Workstation**
 
-Full-stack flight-simulation workstation uniting a Quiet Dark glass-cockpit desktop console, a 76-channel flight-test analytics suite, motion-based mobile flight control, and an authenticated C++20 native X-Plane plugin.
+X-Plane 12 · Real-time flight instrumentation · Simulator mission execution · Flight-data analysis
 
-<p>
-  <a href="https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml"><img alt="CI Status" src="https://img.shields.io/github/actions/workflow/status/hwspen7/XMC-FlightOps/checks.yml?branch=redesign%2Fworkspace-ui&style=for-the-badge&label=CI&labelColor=090a0c&color=0284c7&logo=githubactions&logoColor=7dd3fc"></a>
-  <img alt="X-Plane 12" src="https://img.shields.io/badge/X--PLANE_12-NATIVE_XPLM-0c4a6e?style=for-the-badge&labelColor=090a0c">
-  <img alt="C++20" src="https://img.shields.io/badge/C%2B%2B20-40Hz_BRIDGE-1e293b?style=for-the-badge&labelColor=090a0c&logo=cplusplus&logoColor=7dd3fc">
-  <img alt="React 19 & TypeScript 5" src="https://img.shields.io/badge/REACT_19-TYPESCRIPT_5-1e293b?style=for-the-badge&labelColor=090a0c&logo=typescript&logoColor=7dd3fc">
-  <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/LICENSE-POLYFORM_NC_1.0-334155?style=for-the-badge&labelColor=090a0c"></a>
-</p>
+[![Quality Checks](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml/badge.svg?branch=redesign%2Fworkspace-ui)](https://github.com/hwspen7/XMC-FlightOps/actions/workflows/checks.yml)
+[![X-Plane 12](https://img.shields.io/badge/Simulator-X--Plane%2012-24566c)](https://www.x-plane.com/)
+[![License](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0-64748b)](LICENSE)
+
+[Workspace](#workspace) · [Flight operations](#flight-operations) · [Architecture](#system-architecture) · [Getting started](#getting-started) · [Verification](#verification)
 
 </div>
 
-## Overview
+STRATOS is the desktop and mobile flight-operations environment of **XMC-FlightOps**, a source-available simulation platform for X-Plane 12. It integrates cockpit instrumentation, aircraft-system observability, mission planning and execution, and recorded-flight analysis through a TypeScript application stack and a native C++20 simulator interface.
 
-**STRATOS** connects X-Plane 12 to a fixed-viewport desktop operations console and a motion-aware mobile cockpit over low-latency WebSocket and authenticated UDP links. Built around the Boeing 787 **Quiet Dark** cockpit philosophy—pure obsidian surfaces, calm monochrome telemetry, a single Avionics Ice Blue functional accent, and strict ICAO amber/red alerting—it delivers live flight instrumentation, real-world ADS-B synchronization, physics-driven route execution, 76-channel QAR/FOQA analytics, and offline engineering debriefs.
+The desktop uses a fixed-viewport layout with six workspaces, persistent telemetry history across navigation, and consolidated instrument panels with explicit data-availability states.
 
-## Architecture
+## Workspace
+
+| Workspace | Operational scope |
+| --- | --- |
+| **Flight Deck** | Primary Flight Display (PFD), flight-mode annunciation (FMA), engine and configuration indications, and a switchable 2D navigation chart / 3D flight-path view. |
+| **Dispatch** | Live ADS-B flight selection, independent runway-to-runway mission planning, historical flight replay, simulator synchronization, and mission-status monitoring. |
+| **Avionics** | Engine and fuel comparison, electrical and hydraulic systems, environmental control and anti-ice, flight controls and gear, air-data comparison, AFCS indications, and crew-alert history. |
+| **Analytics** | Synchronized live telemetry trends, flight-envelope and propulsion crossplots, aircraft-relative wind, and derived engineering metrics. |
+| **Recorder** | Session capture and event markers, synchronized playback, archive import and management, and JSON/CSV export for post-flight analysis. |
+| **Telemetry** | Connection status, transport and control-link diagnostics, native packet statistics, and inspection of individual telemetry fields. |
+
+The companion **Mobile Cockpit** provides motion-based pitch and roll inputs, throttle, flaps, gear, spoilers, trim, aircraft instrumentation, and control-authority feedback over a paired connection. Switching to the desktop view disarms mobile control.
+
+### Flight-test instrumentation
+
+The Analytics workspace defines **76 distinct trend channels**, organized into **32 unit-specific plot lanes** across eight disciplines: trajectory, navigation, aerodynamics and dynamics, forces and mass, propulsion, flight controls, atmosphere, and aircraft systems. A synchronized cursor supports windows from 30 seconds to 15 minutes.
+
+The **Envelope** view adds a six-panel performance matrix: V–n reference envelope, altitude–airspeed profile, angle of attack–airspeed relationship, engine symmetry, EGT–N1 operating line, and wind/propulsion assessment. Derived metrics include energy height and lift-to-drag ratio.
+
+The trend renderer preserves extrema and discontinuities during reduction and breaks traces at data gaps. Channel availability depends on the aircraft and transport; live physics analysis is suspended during external-path synchronization. Reference envelopes and advisory scores are exploratory, not certified aircraft limits or an approved FOQA system.
+
+## Flight operations
+
+Dispatch separates three modes with different data and control semantics.
+
+| Mode | Data & execution |
+| --- | --- |
+| **LIVE** | Select live airborne B738 traffic from [adsb.lol](https://www.adsb.lol/); optionally synchronize the simulator player aircraft to the external trajectory. |
+| **PLAN** | Generate an independent route between selected runways using installed X-Plane scenery and, when available, supported local navigation data. Execute an experimental feedback-controlled simulator mission. |
+| **REPLAY** | Search or import supported historical ADS-B trajectories, inspect flight profiles and runway estimates, and replay eligible tracks in the simulator. |
+
+**Physics flight** and **path replay** are fundamentally different. Physics flight uses X-Plane's own aircraft dynamics, propulsion and wheel contact, with a controller acting on measured simulator feedback. Path replay follows an observed external trajectory and can include modeled cockpit indications; it is not a reconstruction of the original aircraft's control inputs or systems state.
+
+Physics missions are currently runway-to-runway. Planning supports synthetic geometry and supported local navigation-data routing; published procedures and terrain screening are subject to the documented data and implementation limits. Optional scheduled simulator faults and return/diversion guidance are experimental and require a supervised session. See the [flight operations guide](docs/live-flight.md) and [independent mission qualification](docs/independent-mission-qualification.md) for eligibility, supported aircraft, and operating constraints.
+
+### Flight recording and debrief
+
+Two recording paths serve different purposes:
+
+- **Desktop Recorder** — interactive session recording with event markers, local archive management, a shared playback cursor, and JSON/CSV export.
+- **Server flight packages** — automatic capture of observed simulator sessions as `.xmc.jsonl` or `.xmc.jsonl.gz` archives, with source timing information where available and CRC-32 integrity checks. Native bridge capture can reach 40 Hz, subject to the simulator flight loop and accepted packets.
+
+Import a supported package in Recorder for timeline review. To generate a standalone PDF and optional HTML report from the Recorder's **JSON** export:
+
+```powershell
+python -m pip install -r analysis/requirements.txt
+python analysis/flight_report.py xplane-flight-record.json --output flight-report.pdf --html flight-report.html
+```
+
+Server flight packages are retained locally under `flight-archives/` by default. Interrupted archives may retain a `.partial` suffix. Configure retention and disk capacity for long-running sessions.
+
+## System architecture
 
 ```mermaid
 flowchart LR
-    WEB["STRATOS Desktop & Mobile (React 19 / Vite 7)"] <-->|"WebSocket / HTTPS"| API["NestJS 11 Gateway (Control, Routing & Archive)"]
-    API <-->|"Authenticated UDP · 40 Hz (Recommended)"| PLUGIN["C++20 Native Plugin (XPLM SDK)"]
-    API <-->|"Standard X-Plane UDP (Read-Only Fallback)"| XP["X-Plane 12 Simulator"]
-    PLUGIN <-->|"Flight Loop & Datarefs"| XP
-    API -->|"CRC-32 .xmc.jsonl.gz"| ARCHIVE["Local Flight Archives"]
-    ARCHIVE -->|"Export / Replay"| PY["Python Offline Debrief (PDF / HTML)"]
+    subgraph Clients["Presentation"]
+        DESK["Desktop workstation"]
+        MOB["Mobile cockpit"]
+    end
+    subgraph Gateway["Application services"]
+        API["NestJS gateway"]
+        OPS["Mission planning & control"]
+        REC["Flight recording"]
+    end
+    subgraph Simulator["X-Plane 12"]
+        NATIVE["C++20 native plugin"]
+        XP["Flight model & datarefs"]
+    end
+    DATA["ADS-B / local navigation data"]
+    ARCH["Local flight archives"]
+    PY["Python debrief"]
+    DESK <-->|WebSocket| API
+    MOB <-->|Paired WebSocket| API
+    API <--> OPS
+    API --> REC
+    DATA --> OPS
+    API <-->|Authenticated UDP| NATIVE
+    API <-->|Standard X-Plane UDP| XP
+    NATIVE <-->|XPLM SDK| XP
+    REC --> ARCH
+    ARCH -->|File import| DESK
+    DESK -->|JSON export| PY
 ```
 
-## Workspace Modules
+| Layer | Implementation |
+| --- | --- |
+| Presentation | React 19, TypeScript 5, Vite 7 |
+| Application services | NestJS 11, Node.js 24, WebSocket, UDP |
+| Shared contracts | TypeScript telemetry, mission, and protocol schemas |
+| Simulator integration | C++20, X-Plane SDK (XPLM), CMake |
+| Data and verification | Local flight archives, Python reports, Vitest, CTest, GitHub Actions |
 
-| Module | Scope |
-| :--- | :--- |
-| **Flight Deck** | Primary Flight Display (PFD), FMA strip, EICAS engine/configuration indicators, 2D aeronautical navigation chart, and 3D attitude/spatial view. |
-| **Dispatch** | Unified `LIVE` (real-world ADS-B tracking), `PLAN` (X-Plane 12 navdata route planning & physics-driven flight), and `REPLAY` (historical ADS-B playback) with B738 failure scenario arming and post-flight telemetry readout. |
-| **Avionics** | Synoptic panels for Propulsion & Fuel, Electrical & Hydraulics, ECS & Anti-Ice, Flight Controls & Landing Gear, ADIRU cross-compare, AFCS FMA/limits, and Crew Alerting System (CAS) lifecycle timeline. |
-| **Analytics** | Real-time 76-channel time-series board across 8 pure-unit disciplines (`30S` to `15M` synchronized cursor) plus a 6-panel flight-envelope and propulsion performance matrix. |
-| **Recorder** | Live session recording, multi-channel synchronized playback cursor, event markers, `.xmc.jsonl` / `.xmc.jsonl.gz` archive import, and JSON/CSV/Python debrief export. |
-| **Telemetry** | Transport link health, control loop latency/jitter diagnostics, native packet counters, and raw telemetry frame inspector. |
-| **Mobile Cockpit** | Motion-sensor yoke/sidestick flight control over HTTPS with throttle, flaps, landing gear, spoilers, trim, and live visual authority feedback. |
+The application supports the default standard X-Plane UDP transport and an optional authenticated native bridge. Native-specific measurements, command readback, simulator synchronization and physics flight require a compatible plugin. Control output is disabled by default, irrespective of the transport.
 
-## Flight-Test Analytics (76 Channels · 9 Disciplines)
+## Getting started
 
-| Discipline | Observed Channels |
-| :--- | :--- |
-| **TRAJECTORY** | `IAS`, `TAS`, `GS` (KT) · `ALT`, `MCP SEL`, Energy Height `He` (FT MSL) · `RA` (FT AGL) · `V/S` (FPM) |
-| **NAV · ILS** | `LOC`, `GS` Deviation (DOT) · Flight Path Angle `FPA γ` (DEG) · `MACH` (M) · `HDG`, `TRK`, `MCP HDG` (DEG) |
-| **AERO · DYN** | `BANK`, `PITCH` (DEG) · `AOA`, `SLIP` (DEG) · Body Rates `P`, `Q`, `R` (DEG/S) · Load Factor `NZ` (G) |
-| **FORCES · WT** | `LIFT`, `DRAG`, `SIDE` (kN) · `ROLL`, `PITCH`, `YAW` Moments (kN·M) · `CG` (%MAC) · `FUEL` (KG) |
-| **PROPULSION** | `N1-1/2`, `N2-1/2` (%) · `EGT` (°C) · `FUEL FLOW` (KG/H) · `OIL PRESS` (PSI) |
-| **FCS · SURF** | Roll/Pitch Cmd vs. Act (%) · `ELEV L/R`, `AIL L/R`, `RUD` (DEG) · `TRIM`, `FLAP`, `SPDBRK`, `TLA` (%) · `BRK L/R`, `REV`, `GEAR` (%) |
-| **ATMOS** | `WIND`, `SHEAR` (KT) · Vertical Wind `W-VERT` (M/S) · `OAT` (°C) · `TURB`, `WING ICE` (%) |
-| **SYSTEMS** | `MAIN BUS`, `BATT` (V) · `HYD SYS A/B` (PSI) · `CABIN ALT` (FT) · `FOQA RISK` (`TOTAL`, `HANDL`, `PROP`, `SYS`, `APP`) |
-| **ENVELOPE** | V–N Envelope (`CS-25`), `ALT–IAS`, `AOA–IAS`, `N1` Symmetry, `EGT–N1` Operating Line, Wind Vector Rose & Jet Propulsion Table |
+### Requirements
 
-## Dispatch & Real-World Operations
+- X-Plane 12 and a modern desktop browser.
+- Node.js 24 and pnpm 12.
+- For a Windows native build: CMake 3.20 or later, Visual Studio C++ build tools, and the official X-Plane SDK (obtained separately).
+- The stock Laminar Research Boeing 737-800 is required for supported player-aircraft synchronization and physics flight. Other aircraft can be monitored and analyzed subject to their telemetry availability.
 
-- **Live Flight (`LIVE`)**: Streams live airborne B738 traffic from `adsb.lol` and optionally synchronizes the X-Plane 12 player aircraft through the native plugin.
-- **Route Planning & Physics Flight (`PLAN`)**: Resolves procedures, airways, and runways directly from local X-Plane 12 navdata (`XMC_SIM_ROOT`), loads the FMS/ND route, and executes closed-loop physics flight in the stock Laminar Research B737-800 with optional failure scenario injection and automatic diversion.
-- **Historical Replay (`REPLAY`)**: Searches indexed ADS-B flight archives by callsign, registration, or route, displaying altitude profiles, runway estimates, and synchronized replay.
+### Build from source
 
-Detailed operational guides: [Live & Physics Flight Guide](docs/live-flight.md) · [Flight Engineering & Reconstruction](docs/flight-engineering.md) · [Windows x64 Runtime](runtime/README.md).
-
-## Quick Start
-
-### Prerequisites
-
-- **X-Plane 12** (stock Laminar Research 737-800 required for closed-loop physics flight)
-- **Node.js 24+** and **pnpm**
-- **CMake 3.20+** and the official **X-Plane SDK** (optional; only required to compile the native C++20 plugin from source)
-
-### Install & Run
+Use this branch to run the redesigned workspace. From PowerShell:
 
 ```powershell
-git clone https://github.com/hwspen7/XMC-FlightOps.git stratos
-cd stratos
+git clone --branch redesign/workspace-ui https://github.com/hwspen7/XMC-FlightOps.git
+cd XMC-FlightOps
+
 pnpm install
 Copy-Item .env.example .env
 
@@ -86,83 +136,101 @@ pnpm build
 pnpm start:server
 ```
 
-Open `http://127.0.0.1:3000/?view=desktop` (or `https://localhost:8443/?view=desktop` when TLS is configured). For active development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals.
+Open [http://127.0.0.1:3000/?view=desktop](http://127.0.0.1:3000/?view=desktop).
 
-### Environment Configuration
+For frontend development, run `pnpm dev:server` and `pnpm dev:web` in separate terminals. Start the backend first: the Vite WebSocket proxy forwards `/control` to `127.0.0.1:3000`.
 
-| Variable | Default | Purpose |
-| :--- | :--- | :--- |
-| `XPLANE_TRANSPORT` | `udp` | `udp` for standard X-Plane telemetry, or `native` when using the C++20 plugin. |
-| `XPLANE_OUTPUT_ENABLED` | `false` | Master safety gate for control output to X-Plane; keep `false` for read-only monitoring. |
-| `NATIVE_SHARED_TOKEN` | — | Shared hex secret matching `token` in the plugin's `controller.conf` (`openssl rand -hex 24`). |
-| `XMC_SIM_ROOT` | — | Local X-Plane 12 installation root used by `Dispatch` to read navdata, procedures, and runways. |
-| `HOST` / `PORT` | `127.0.0.1` / `3000` | Server bind address and port (use `0.0.0.0` + `8443` with TLS for LAN mobile access). |
-| `TLS_CERT_FILE` / `TLS_KEY_FILE` | — | Local TLS certificate and private key required by iOS Safari for device-motion sensors. |
-| `XMC_FLIGHT_ARCHIVE_DIR` | `flight-archives` | Directory for automatic `.xmc.jsonl.gz` flight packages (`XMC_FLIGHT_ARCHIVE_GZIP=false` for plain JSONL). |
+The source-build procedure is preferred for this branch. The tracked Windows runtime should only be used when its server, web build, shared schemas and native plugin match the intended source revision.
 
-## Native C++20 Plugin & Mobile HTTPS
+### Configuration
 
-### Building the Native Plugin
+The default `.env` binds the application to localhost on port 3000 and uses standard UDP. Key settings:
 
-The official X-Plane SDK is not bundled with this repository. Point `XPLANE_SDK_DIR` to your extracted SDK:
+| Setting | Purpose |
+| --- | --- |
+| `XPLANE_TRANSPORT` | `udp` (default) or authenticated `native` bridge. |
+| `XPLANE_OUTPUT_ENABLED` | `false` by default; explicitly allows control output. |
+| `NATIVE_SHARED_TOKEN` | Secret shared with the native plugin. |
+| `XMC_SIM_ROOT` | Local X-Plane installation path for scenery and navigation data. |
+| `XMC_TERRAIN_ROOT` | Optional local terrain tiles for supported screening. |
+| `XMC_FLIGHT_ARCHIVE_DIR` | Server recordings; defaults to `flight-archives`. |
+| `TLS_CERT_FILE` / `TLS_KEY_FILE` | HTTPS certificate and private key. |
+
+See [`.env.example`](.env.example) for connection settings. Keep credentials out of source control and restrict the control server to trusted hosts.
+
+### Native simulator integration
+
+Build the plugin against the separately downloaded official SDK:
 
 ```powershell
 cmake -S native/xplane-plugin -B build/native -A x64 -DXPLANE_SDK_DIR="C:/path/to/XPlaneSDK"
 cmake --build build/native --config Release
 ```
 
-Copy `win.xpl` to `<X-Plane 12>/Resources/plugins/XPlaneMotionController/64/win.xpl`, place `controller.conf` alongside the `64/` folder (using `native/xplane-plugin/config/controller.conf.example`), set matching `NATIVE_SHARED_TOKEN` values, and set `XPLANE_TRANSPORT=native` in `.env`.
+Install the resulting `win.xpl` under `<X-Plane 12>/Resources/plugins/XPlaneMotionController/64/`. Place `controller.conf` alongside the `64` directory using the [configuration example](native/xplane-plugin/config/controller.conf.example). Set the same cryptographically random secret in the plugin and `NATIVE_SHARED_TOKEN`, then select `XPLANE_TRANSPORT=native` in the server environment.
 
-### Mobile Cockpit (iPhone HTTPS)
+Update the native plugin and application together. Begin with read-only observation before explicitly enabling outputs in a separate, supervised simulator flight. Consult the [native and live-flight setup guide](docs/live-flight.md) for installation and acceptance procedures.
 
-Browser motion APIs require HTTPS on non-localhost origins. Generate a local LAN certificate and trust profile on Windows:
+### Mobile access
+
+Motion-sensor access on iOS requires a secure browser context. On a trusted local network, configure and trust a LAN certificate:
 
 ```powershell
 .\scripts\setup-iphone-https.ps1 -LanIp 192.168.1.10
 ```
 
-## Flight Archives & Offline Debrief
+Replace the example IP address with the server's private LAN address, follow the certificate-trust instructions, then open the displayed HTTPS URL on the phone.
 
-The server automatically captures flight sessions as CRC-32-checked `.xmc.jsonl.gz` packages (up to 40 Hz flight-loop cadence with monotonic source timestamps over the native bridge). Export any session from **Recorder** (`EXPORT PYTHON JSON`) to generate standalone PDF/HTML engineering reports:
-
-```powershell
-python -m pip install -r analysis/requirements.txt
-python analysis/flight_report.py xplane-flight-record.python.json --output flight-report.pdf --html flight-report.html
-```
-
-## Repository Structure
+## Repository layout
 
 ```text
-stratos/
+XMC-FlightOps/
 ├── apps/
-│   ├── web/                # STRATOS React 19 + TypeScript desktop & mobile cockpit
-│   └── server/             # NestJS 11 WebSocket gateway, UDP/native bridge, dispatch & archiving
-├── packages/
-│   └── shared/             # Shared telemetry schemas, failure catalog & protocol contracts
-├── native/
-│   └── xplane-plugin/      # C++20 XPLM native plugin & CTest core verification suite
-├── analysis/               # Python offline flight debrief report generator (PDF / HTML)
-├── docs/                   # Operational & flight-engineering documentation
-└── scripts/                # Local HTTPS & setup utilities
+│   ├── web/                 # STRATOS desktop and mobile interfaces
+│   └── server/              # Gateway, planning, feedback control, recording
+├── packages/shared/         # Shared telemetry and protocol contracts
+├── native/xplane-plugin/    # Native XPLM integration and core tests
+├── analysis/                # Offline flight-report generation
+├── docs/                    # Engineering and operational documentation
+├── runtime/                 # Tracked Windows runtime
+└── scripts/                 # Setup, integrity and qualification tools
 ```
 
 ## Verification
 
+Run the TypeScript workspace checks:
+
 ```powershell
 pnpm typecheck
-pnpm test
 pnpm build
-
-# Native C++20 core tests (no X-Plane SDK required)
-cmake -S native/xplane-plugin -B build/native -A x64
-cmake --build build/native --config Release
-ctest --test-dir build/native -C Release --output-on-failure
+pnpm test
 ```
 
-GitHub Actions (`checks.yml`) validates the TypeScript workspace and runs the native core test suite across Windows, Linux, and macOS.
+Native core verification does not require the official SDK. On Windows:
 
-## License & Safety
+```powershell
+cmake -S native/xplane-plugin -B build/native -A x64
+cmake --build build/native --config Debug
+ctest --test-dir build/native -C Debug --output-on-failure
+```
 
-**Copyright © 2026 Spencer Qin.** Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal, educational, and other permitted noncommercial uses are governed by its terms; commercial use is not licensed without separate authorization.
+The [Quality Checks workflow](.github/workflows/checks.yml) runs workspace checks on Linux and native core tests on Linux, Windows and macOS. The [flight maturity gates](docs/flight-maturity-gates.md) and [integrated simulator qualification](docs/integrated-simulator-qualification.md) define the evidence required for actual simulator outcomes, separate from automated test results.
 
-**Simulation Use Only:** STRATOS is built strictly for desktop flight simulation. All displays, advisories, and analytical outputs are advisory and are not certified for real-world aviation. X-Plane is a trademark of Laminar Research; this project is independent and not affiliated with or endorsed by Laminar Research.
+Integrated in-simulator qualification is not established by this workspace redesign.
+
+## Documentation
+
+- [Flight operations and integration](docs/live-flight.md)
+- [Flight engineering and reconstruction concepts](docs/flight-engineering.md)
+- [Independent mission and fuel qualification](docs/independent-mission-qualification.md)
+- [Flight maturity gates](docs/flight-maturity-gates.md)
+- [Integrated simulator qualification](docs/integrated-simulator-qualification.md)
+- [Windows runtime](runtime/README.md)
+
+Some engineering guides describe workflows from other branches; the workspace names and Recorder controls above reflect this branch.
+
+## License
+
+Copyright © 2026 Spencer Qin. Distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). This is a source-available, noncommercial project; commercial use requires separate authorization where applicable.
+
+**Simulation use only.** STRATOS is not certified avionics, dispatch, flight-training, or real-world flight-control software. Its estimates, displays and advisories must not be used for actual aviation decisions. X-Plane is a trademark of Laminar Research; this project is independent and not affiliated with or endorsed by Laminar Research.
