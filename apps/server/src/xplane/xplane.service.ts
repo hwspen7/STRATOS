@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/commo
 import { createSocket, type Socket } from 'node:dgram';
 import { isIP } from 'node:net';
 import type { AuxiliaryAction, FlightTelemetry, SimulatorStatus } from '@xplane/shared';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { NativeBridgeService } from '../native/native-bridge.service';
 import { COMMAND_PATHS, encodeCommand } from './commands';
 import { decodeSubscriptions, encodeDataref, encodeSubscription } from './packets';

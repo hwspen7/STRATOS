@@ -3,7 +3,7 @@ import { useId } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
 import { horizonTransform, liveAircraftAttitude } from '../../telemetry/attitude';
 import { radioAltitudeFeet } from '../../telemetry/instrumentScale';
-import { PitchLadder } from '../monitor/PitchLadder';
+import { PitchLadder } from '../flight-deck/PitchLadder';
 
 interface Props { telemetry: FlightTelemetry; live: boolean; }
 

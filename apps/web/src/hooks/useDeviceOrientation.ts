@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { fromDeviceOrientation, type Quaternion } from '../motion/quaternion';
+import { fromDeviceOrientation, type Quaternion } from '../input/quaternion';
 
 export interface MotionSample {
   quaternion: Quaternion;

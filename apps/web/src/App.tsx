@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Activity, Database, LayoutDashboard, PlaneTakeoff, Radio, Smartphone, Workflow } from 'lucide-react';
-import { LiveFlight } from './components/monitor/LiveFlight';
+import { LiveFlight } from './components/dispatch/LiveFlight';
 import { MobileCockpit } from './views/MobileCockpit';
 import { useFlightController } from './hooks/useFlightController';
 import { useViewMode } from './hooks/useViewMode';
 import { useTelemetryHistory } from './hooks/useTelemetryHistory';
-import { OperationsSuite, type OperationsPage } from './components/monitor/OperationsSuite';
-import { ProfessionalDashboard } from './components/monitor/ProfessionalDashboard';
+import { OperationsSuite, type OperationsPage } from './components/workspace/OperationsSuite';
+import { ProfessionalDashboard } from './components/flight-deck/ProfessionalDashboard';
 import { workspaceFromSearch, workspaceUrl, type Workspace } from './workspaceNavigation';
 import './styles/systems-health.css';
 import './styles/monitor-layout-refinement.css';

@@ -7,7 +7,7 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import type { ArmRequest, ServerNotice, ServerStatus, SocketMessage } from '@xplane/shared';
 import { Server, WebSocket } from 'ws';
 import { ControlService } from '../control/control.service';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { XPlaneService } from '../xplane/xplane.service';
 import type { IncomingMessage } from 'node:http';
 import { controlPhase } from './control-phase';

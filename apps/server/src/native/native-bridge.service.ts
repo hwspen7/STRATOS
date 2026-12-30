@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createSocket, type Socket } from 'node:dgram';
 import type { AuxiliaryAction, FlightAdvisoryEvent, FlightTelemetry, NativeArmError, NativeControlDiagnostics, NativeLinkDiagnostics, SimulatorStatus } from '@xplane/shared';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { emptyTelemetry } from '../xplane/telemetry';
 import {
   encodeRoute, NATIVE_FIELDS, encodeNativeAction, encodeNativeArm, encodeNativeControl,

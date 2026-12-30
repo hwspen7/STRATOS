@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuxiliaryAction } from '@xplane/shared';
-import { YokeController, ZERO_OUTPUT, type YokeOutput } from '../controllers/yoke';
+import { YokeController, ZERO_OUTPUT, type YokeOutput } from '../input/yoke';
 import { useDeviceOrientation, type MotionSample } from './useDeviceOrientation';
 import { useControlSocket } from '../network/useControlSocket';
 

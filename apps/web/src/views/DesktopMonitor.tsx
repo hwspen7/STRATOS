@@ -1,6 +1,6 @@
 import type { ServerStatus } from '@xplane/shared';
-import { TelemetryGrid } from '../components/monitor/TelemetryGrid';
-import { SignalPanel } from '../components/monitor/SignalPanel';
+import { TelemetryGrid } from '../components/avionics/TelemetryGrid';
+import { SignalPanel } from '../components/avionics/SignalPanel';
 
 export function DesktopMonitor({ status, connected }: { status: ServerStatus; connected: boolean }) {
   const sim = status.simulator;

@@ -5,7 +5,7 @@ import {prepareIndependentMission,missionDigest} from './mission-preparation';
 import {localMissionRunways,preloadRecoveryRunways} from './surface';
 import {loadGainTrial, runtimeSource} from './gain-trial';
 import {runtimeFileIdentity} from './runtime-file-identity';
-import {settings} from '../configuration/settings';
+import {settings} from '../settings';
 import {loadNavData} from './nav-data';
 import {RecoveryMonitor,NormalRecoveryMonitor} from './recovery';
 import {caseRoute} from './case-route';

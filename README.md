@@ -201,7 +201,7 @@ Resources/plugins/XPlaneMotionController/
 
 Set `XPLANE_TRANSPORT=native` in `.env`. Use the same random secret of at least 32 characters for `NATIVE_SHARED_TOKEN` and the plugin's `token` setting. Point `XMC_SIM_ROOT` at X-Plane and set `XMC_TERRAIN_ROOT` when using local HGT tiles. Keep native UDP on trusted hosts. Restart the server and confirm fresh telemetry before enabling `XPLANE_OUTPUT_ENABLED=true` for a supervised simulator session.
 
-For mobile access, configure trusted LAN HTTPS with `scripts/setup-iphone-https.ps1`.
+For mobile access, configure trusted LAN HTTPS with `tools/setup-iphone-https.ps1`.
 
 <details>
 <summary>Run the software checks and generate a flight report</summary>
@@ -212,7 +212,7 @@ Run these commands from the repository root. Native core tests use SDK stubs and
 pnpm typecheck
 pnpm build
 pnpm test
-node --test scripts/qualify-integrated.test.cjs
+node --test tools/qualify-integrated.test.cjs
 
 cmake -S native/xplane-plugin -B build/core -A x64
 cmake --build build/core --config Debug
