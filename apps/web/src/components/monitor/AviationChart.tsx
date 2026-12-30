@@ -102,32 +102,37 @@ export function AviationChart({t,history,live,routeTrack,initialMode='vfr'}:Prop
     <div className="xav-map" ref={viewport} onWheel={onWheel} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp}>
       {canDraw&&tiles.map(tile=><img key={tile.id} src={tile.src} style={{left:tile.left,top:tile.top}} alt="" draggable={false} decoding="async" onError={e=>{e.currentTarget.hidden=true; e.currentTarget.style.display="none";setFailed(true);}}/>)}
       {canDraw&&<svg className="xav-track" viewBox={`0 0 ${dimensions.width} ${dimensions.height}`} preserveAspectRatio="none" aria-label="Observed aircraft position and recorded ground track">
-        {grid && centerPixels && <g fill="#93b8c9" fontSize="10" strokeWidth="1">
+        {grid && centerPixels && <g fill="#8e97a8" fontSize="10" strokeWidth="1">
           {Array.from({length:Math.ceil(dimensions.width/128)+1},(_,i)=>{
             const px = grid.left+i*128, x = px-centerPixels.x+dimensions.width/2;
-            return <g key={i}><path d={`M${x} 0v${dimensions.height}`} stroke="#6db1d3" opacity=".3"/>
+            return <g key={i}><path d={`M${x} 0v${dimensions.height}`} stroke="#3b4354" opacity=".3"/>
               {x>4 && x<dimensions.width-90 && <text x={x+4} y={15}>{unproject(px,centerPixels.y,z).longitude.toFixed(3)}°</text>}</g>;
           })}
           {Array.from({length:Math.ceil(dimensions.height/128)+1},(_,i)=>{
             const py = grid.top+i*128, y = py-centerPixels.y+dimensions.height/2;
-            return <g key={i}><path d={`M0 ${y}h${dimensions.width}`} stroke="#6db1d3" opacity=".3"/>
+            return <g key={i}><path d={`M0 ${y}h${dimensions.width}`} stroke="#3b4354" opacity=".3"/>
               {y>35 && y<dimensions.height-45 && <text x={5} y={y-4}>{unproject(centerPixels.x,py,z).latitude.toFixed(3)}°</text>}</g>;
           })}
           {aircraftScreen && [60,120].map(r=><g key={r}>
-            <circle cx={aircraftScreen.x} cy={aircraftScreen.y} r={r} fill="none" stroke="#6db1d3" strokeDasharray="4 5"/>
+            <circle cx={aircraftScreen.x} cy={aircraftScreen.y} r={r} fill="none" stroke="#3b4354" strokeDasharray="4 5"/>
             <text x={aircraftScreen.x+5} y={aircraftScreen.y-r-4}>{(grid.metresPerPixel*r/1852).toPrecision(2)} NM</text>
           </g>)}
         </g>}
+        <defs>
+          <linearGradient id="xav-ice-track" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#38bdf8"/>
+            <stop offset="52%" stopColor="#38bdf8"/>
+            <stop offset="100%" stopColor="#7dd3fc"/>
+          </linearGradient>
+        </defs>
         <path d={track} fill="none" stroke="#050608" strokeWidth="4.8" strokeLinejoin="round" strokeLinecap="round" opacity=".85"/>
-        <path d={track} fill="none" stroke="#34d399" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
+        <path d={track} fill="none" stroke="url(#xav-ice-track)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round"/>
         {aircraftScreen&&<g transform={`translate(${aircraftScreen.x} ${aircraftScreen.y}) rotate(${valid(t.headingDegrees)?t.headingDegrees:0})`}>
-          <path d="M0 -18V-31" stroke="#050608" strokeWidth="3.6" strokeLinecap="round" opacity=".85"/>
-          <path d="M0 -18V-31" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round"/>
           <path d="M0 -15.5L-13.5 11.5L-1.4 5.6L-4.6 14.8L0 11.6L4.6 14.8L1.4 5.6L13.5 11.5Z" fill="#050608" stroke="#050608" strokeWidth="3.2" strokeLinejoin="round" opacity=".9"/>
           <path d="M-0.7 -15L-13 11L-1.5 5.4Z" fill="#ffffff"/>
           <path d="M0.7 -15L13 11L1.5 5.4Z" fill="#94a3b8"/>
           <path d="M0 5.4L-4.2 14.2L0 11.2L4.2 14.2Z" fill="#e2e8f0"/>
-          <circle cx="0" cy="-2.2" r="1.7" fill="#34d399"/>
+          <circle cx="0" cy="-2.2" r="1.7" fill="#7dd3fc"/>
         </g>}
       </svg>}
       <div className="xav-controls">

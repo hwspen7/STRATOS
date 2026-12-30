@@ -19,8 +19,8 @@
 .xmc-fdr-btn:disabled {opacity:.35;cursor:default;}
 .xmc-fdr-btn.is-rec {border-color:#7a2e36;background:#261215;color:#fca5a5;}
 .xmc-fdr-btn.is-rec:hover:not(:disabled) {border-color:#a83b46;background:#32161a;}
-.xmc-fdr-btn.is-play {border-color:#235741;background:#0d2119;color:#34d399;min-width:74px;justify-content:center;}
-.xmc-fdr-btn.is-play:hover:not(:disabled) {border-color:#2f7557;background:#122c21;}
+.xmc-fdr-btn.is-play {border-color:rgba(56,189,248,.38);background:rgba(56,189,248,.12);color:#e0f2fe;min-width:74px;justify-content:center;}
+.xmc-fdr-btn.is-play:hover:not(:disabled) {border-color:rgba(186,230,253,.62);background:rgba(56,189,248,.22);}
 .xmc-fdr-import {position:relative;overflow:hidden;}
 .xmc-fdr-import input {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
 .xmc-fdr-status {
@@ -83,7 +83,7 @@
 .xmc-fdr-evtick.is-advisory {background:#f87171;}
 .xmc-fdr-evtick.is-phase {background:#38bdf8;}
 .xmc-fdr-evtick.is-configuration {background:#fbbf24;}
-.xmc-fdr-evtick.is-recording {background:#34d399;}
+.xmc-fdr-evtick.is-recording {background:#38bdf8;}
 .xmc-fdr-cursor {
   position:absolute;top:0;bottom:0;width:1px;background:#ffffff;opacity:.85;pointer-events:none;
 }
@@ -154,7 +154,7 @@
 .xmc-fdr-ev.is-advisory {border-left-color:#f87171;}
 .xmc-fdr-ev.is-phase {border-left-color:#38bdf8;}
 .xmc-fdr-ev.is-configuration {border-left-color:#fbbf24;}
-.xmc-fdr-ev.is-recording {border-left-color:#34d399;}
+.xmc-fdr-ev.is-recording {border-left-color:#38bdf8;}
 .xmc-fdr-ev time {font-family:var(--wb-mono, monospace);font-size:9.5px;color:#8e97a8;font-variant-numeric:tabular-nums;}
 .xmc-fdr-ev > div {display:grid;gap:2px;min-width:0;}
 .xmc-fdr-ev strong {font-family:var(--wb-mono, monospace);font-size:10.5px;font-weight:600;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -186,7 +186,7 @@
   display:grid;grid-template-columns:minmax(0,1fr) 28px;gap:4px;align-items:stretch;
   border:1px solid #1e222a;border-radius:4px;background:#090b0e;overflow:hidden;
 }
-.xmc-fdr-saved-row.is-active {border-color:#235741;background:#0c1c16;}
+.xmc-fdr-saved-row.is-active {border-color:rgba(56,189,248,.38);background:rgba(56,189,248,.10);}
 .xmc-fdr-saved-open {
   display:grid;gap:2px;padding:6px 8px;border:0;background:transparent;color:#e2e7f0;text-align:left;cursor:pointer;min-width:0;
 }

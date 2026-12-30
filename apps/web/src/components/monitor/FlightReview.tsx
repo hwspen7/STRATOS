@@ -110,28 +110,14 @@ export function FlightReview({
       <div className="xlf-heading">
         <h2>Approach & landing</h2>
         <small>
-          {r.aircraft} · {r.airline || 'UNKNOWN OPERATOR'}
+          {r.aircraft}{r.airline ? ' · ' + r.airline : ''}
         </small>
       </div>
       <b>
-        {r.origin || 'Unknown departure'} → {r.destination || 'Unknown arrival'}
+        {r.origin || '----'} → {r.destination || '----'}
       </b>
-      <footer>
-        {r.departure
-          ? 'Takeoff observed'
-          : r.departureGap != null
-            ? 'Takeoff uncertain (' + fmt(r.departureGap, 2, ' s') + ')'
-            : 'Takeoff unconfirmed'}{' '}
-        ·{' '}
-        {r.arrival
-          ? 'Landing observed'
-          : r.arrivalGap != null
-            ? 'Landing uncertain (' + fmt(r.arrivalGap, 2, ' s') + ')'
-            : 'Landing unconfirmed'}{' '}
-        · Largest gap {fmt(r.maxGap, 1, ' s')} · Airport and runway estimates
-      </footer>
       {!l ? (
-        <p>No contact transition</p>
+        <p>No touchdown recorded</p>
       ) : (
         <>
           <Metrics
@@ -150,11 +136,6 @@ export function FlightReview({
               ['Energy loss proxy', fmt(l.energyLoss, 0, ' J/kg')],
             ]}
           />
-          {l.station != null && (
-            <footer>
-              Estimated contact midpoint {fmt(l.lat, 5)}°, {fmt(l.lon, 5)}°
-            </footer>
-          )}
           {l.gates.length ? (
             <div className="xc-table">
               <table>
@@ -195,13 +176,8 @@ export function FlightReview({
               </table>
             </div>
           ) : (
-            <p>No valid approach gates</p>
+            <p>No approach gates</p>
           )}
-          <footer>
-            Geometric 3° / 50 ft · GS energy{' '}
-            {l.crosswind != null ? 'Trace wind' : wind ? 'Modeled surface wind' : 'Wind unavailable'}.
-            Touchdown load unavailable
-          </footer>
         </>
       )}
     </div>
@@ -229,21 +205,33 @@ export function RouteProfile({ leg, at }: { leg: FlightLeg; at: number }) {
         preserveAspectRatio="none"
         className="xc-profile"
       >
-        <path d="M0 5H600 M0 29H600 M0 53H600" stroke="#204159" strokeDasharray="3 4" />
-        <polygon points={'0,54 ' + profile + ' 600,54'} fill="#1d9fb629" />
-        <polyline points={profile} stroke="#63d8e9" strokeWidth="1.6" fill="none" />
+        <defs>
+          <linearGradient id="xc-ice-line" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#38bdf8" />
+            <stop offset="52%" stopColor="#38bdf8" />
+            <stop offset="100%" stopColor="#7dd3fc" />
+          </linearGradient>
+          <linearGradient id="xc-ice-fill" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.16" />
+            <stop offset="52%" stopColor="#38bdf8" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#7dd3fc" stopOpacity="0.16" />
+          </linearGradient>
+        </defs>
+        <path d="M0 5H600 M0 29H600 M0 53H600" stroke="#1e222a" strokeDasharray="3 4" />
+        <polygon points={'0,54 ' + profile + ' 600,54'} fill="url(#xc-ice-fill)" />
+        <polyline points={profile} stroke="url(#xc-ice-line)" strokeWidth="1.8" fill="none" />
         {leg.landing?.gates.map((g) => (
           <circle
             key={g.height}
             cx={x(g.at)}
             cy={y(leg.preview.reduce((a, b) => (Math.abs(a.at - g.at) < Math.abs(b.at - g.at) ? a : b)))}
             r="2.5"
-            fill="#68e8bd"
+            fill="#7dd3fc"
           >
             <title>{g.height} ft approach gate</title>
           </circle>
         ))}
-        <line x1={x(at)} x2={x(at)} y1="0" y2="57" stroke="#ffcb77" strokeWidth="2" />
+        <line x1={x(at)} x2={x(at)} y1="0" y2="57" stroke="#fbbf24" strokeWidth="2" />
       </svg>
     </>
   );

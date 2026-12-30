@@ -58,7 +58,7 @@ function TrendPlot({ lane, points, first, end, focusAt, setFocus, timeAxis, show
     setFocus(first + Math.max(0, Math.min(1, (local - left) / Math.max(1, right - left))) * (end - first));
   };
   const ticks = height < 100 ? [0, 1] : [0, .25, .5, .75, 1];
-  const digits = lane.unit === 'G' ? 2 : lane.unit === 'KG/H' || lane.unit === 'FT MSL' || lane.unit === 'FT AGL' || lane.unit === 'FPM' ? 0 : 1;
+  const digits = lane.unit === 'M' ? 3 : lane.unit === 'G' || lane.unit === 'DOT' ? 2 : lane.unit === 'KG/H' || lane.unit === 'FT MSL' || lane.unit === 'FT AGL' || lane.unit === 'FT' || lane.unit === 'FPM' || lane.unit === 'KG' ? 0 : 1;
   const showZero = available && lo < 0 && hi > 0;
   const energyPath = useMemo(() => {
     if (!isAltLane || !showEnergy) return '';
@@ -94,7 +94,7 @@ function TrendPlot({ lane, points, first, end, focusAt, setFocus, timeAxis, show
         })}
         {isAltLane && <button type="button" aria-pressed={showEnergy} title={showEnergy ? 'Hide Energy Height (He)' : 'Show Energy Height (He)'}
           onClick={() => setShowEnergy(s => !s)}>
-          <i style={{background: '#34d399'}}/><span>HE</span><b className={cursorEnergy === null ? 'xmc-dim-val' : ''}>{fmt(cursorEnergy, 0)}</b>
+          <i style={{background: '#7dd3fc'}}/><span>HE</span><b className={cursorEnergy === null ? 'xmc-dim-val' : ''}>{fmt(cursorEnergy, 0)}</b>
         </button>}
       </div>
       {available && <div className="xmc-trend-bounds">
@@ -112,8 +112,8 @@ function TrendPlot({ lane, points, first, end, focusAt, setFocus, timeAxis, show
           {timeAxis && <text x={left + f * (right - left)} textAnchor={f === 0 ? 'start' : f === 1 ? 'end' : 'middle'} y={height - 6} fill="#a1a8b6" fontSize="9.5">{points.length ? new Date(first + f * (end - first)).toLocaleTimeString('en-US', { hour12: false }) : '—'}</text>}</g>)}
         {showZero && <line x1={left} x2={right} y1={y(0)} y2={y(0)} stroke="#444c5c" strokeWidth="1"/>}
         {refs.map(r => <g key={r.label}><line x1={left} x2={right} y1={y(r.value!)} y2={y(r.value!)} stroke={r.color} strokeDasharray="5 4" strokeOpacity=".8"/><text x={right - 5} y={y(r.value!) - 3} textAnchor="end" fill={r.color} fontSize="9">{r.label} {fmt(r.value,0)}</text><title>{r.label}: {fmt(r.value,1)} kt (current reference)</title></g>)}
-        {events.filter(e => e.at >= first && e.at <= end).slice(-80).map((e, i) => <line key={i} x1={x(e.at)} x2={x(e.at)} y1={top} y2={bottom} stroke={e.event === 'raised' ? '#f87171' : '#34d399'} strokeDasharray="2 5" opacity=".5"><title>Advisory {e.flag} · {e.event} · {new Date(e.at).toLocaleTimeString()}</title></line>)}
-        {energyPath && <path d={energyPath} fill="none" stroke="#34d399" strokeWidth="1.4" strokeDasharray="5 3" strokeOpacity=".85"/>}
+        {events.filter(e => e.at >= first && e.at <= end).slice(-80).map((e, i) => <line key={i} x1={x(e.at)} x2={x(e.at)} y1={top} y2={bottom} stroke={e.event === 'raised' ? '#f87171' : '#7dd3fc'} strokeDasharray="2 5" opacity=".5"><title>Advisory {e.flag} · {e.event} · {new Date(e.at).toLocaleTimeString()}</title></line>)}
+        {energyPath && <path d={energyPath} fill="none" stroke="#7dd3fc" strokeWidth="1.4" strokeDasharray="5 3" strokeOpacity=".85"/>}
         {active.map(trace => {
           const plot = decimateTrace(points, trace.key, Math.max(240, Math.floor(width / 2)));
           const latest = points.at(-1), v = latest?.[trace.key];
@@ -146,8 +146,8 @@ export function TelemetryTrends({ history, telemetry, live, events, group, windo
   const visible = useMemo(() => history.filter(p => p.at >= first && p.at <= end), [history, first, end]);
   const lanes = trendGroups[group].lanes;
   const references: Reference[] = live ? [
-    { label: 'VSO', value: telemetry.speedVsoKnots, color: '#c084fc' },
-    { label: 'VS', value: telemetry.speedVsKnots, color: '#34d399' },
+    { label: 'VSO', value: telemetry.speedVsoKnots, color: '#94a3b8' },
+    { label: 'VS', value: telemetry.speedVsKnots, color: '#7dd3fc' },
     { label: 'VFE', value: telemetry.speedVfeKnots, color: '#fbbf24' },
     { label: 'VNO', value: telemetry.speedVnoKnots, color: '#38bdf8' },
     { label: 'VNE', value: telemetry.speedVneKnots, color: '#f87171' },

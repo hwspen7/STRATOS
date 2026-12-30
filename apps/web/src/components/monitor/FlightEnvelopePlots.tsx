@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
 import type { HistoryPoint } from '../../hooks/useTelemetryHistory';
 
-const C = { cyan: '#38bdf8', gold: '#fbbf24', green: '#34d399', red: '#f87171', purple: '#c084fc' };
+const C = { cyan: '#38bdf8', gold: '#fbbf24', green: '#7dd3fc', red: '#f87171', purple: '#94a3b8' };
 const finite = (x: number | null | undefined): x is number => typeof x === 'number' && Number.isFinite(x);
 const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
 
@@ -68,7 +68,7 @@ export function VnEnvelopePlot({ points, telemetry, valid }: { points: HistoryPo
           <text x={toX(v)} y={B + 13} textAnchor="middle" fill="#a1a8b6" fontSize="9">{v}</text>
         </g>)}
         {gTicks.map(g => <g key={g}>
-          <line x1={L} x2={R} y1={toY(g)} y2={toY(g)} stroke={g === 1 ? '#295747' : g === 2.5 || g === -1 ? '#614a1f' : '#1b2029'} strokeDasharray={g === 1 || g === 2.5 || g === -1 ? '4 4' : '2 5'}/>
+          <line x1={L} x2={R} y1={toY(g)} y2={toY(g)} stroke={g === 1 ? '#334155' : g === 2.5 || g === -1 ? '#614a1f' : '#1b2029'} strokeDasharray={g === 1 || g === 2.5 || g === -1 ? '4 4' : '2 5'}/>
           <text x={L - 6} y={toY(g) + 3} textAnchor="end" fill={g === 2.5 || g === -1 ? C.gold : g === 1 ? C.green : '#a1a8b6'} fontSize="8.5">{g > 0 ? `+${g}` : g}G</text>
         </g>)}
         <path d={`M${toX(vs ?? 115)} ${toY(1)} Q${toX((vs ?? 115) * 1.45)} ${toY(2.5)} ${toX((vs ?? 115) * 1.65)} ${toY(2.5)} L${toX(vne ?? maxIas * 0.92)} ${toY(2.5)} L${toX(vne ?? maxIas * 0.92)} ${toY(0)} L${toX(vno ?? maxIas * 0.78)} ${toY(-1)} L${toX(vs ?? 115)} ${toY(-1)}`} fill="none" stroke="#3c4659" strokeWidth="1.1" strokeDasharray="4 4"/>

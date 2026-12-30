@@ -15,7 +15,7 @@ const fmtVs=(vs:number|null|undefined)=>{
   const rounded=Math.round(vs/50)*50;
   return (rounded>0?'+':'')+rounded.toLocaleString('en-US')+' fpm';
 };
-const vsColor=(vs:number|null|undefined)=>!finite(vs)?'#56ccf2':vs>=150?'#39d98a':vs<=-150?'#f5b041':'#56ccf2';
+const vsColor=(vs:number|null|undefined)=>!finite(vs)?'#56ccf2':vs>=150?'#7dd3fc':vs<=-150?'#f5b041':'#56ccf2';
 
 /* Commercial swept-wing airliner geometry in body axes (x forward, y starboard, z up). */
 const airlinerPlan:Vec3[]=[
@@ -328,13 +328,13 @@ export function SpatialMonitor({status,connected,history,embedded=false}:{status
         <text x="14" y="22" fill="#b0b8c6" fontSize="10.5" fontWeight="600" letterSpacing=".06em">{hudMode} · V×{ex}</text>
         {/* Bottom-left ENU triad + climb/level/descent legend */}
         <g transform={`translate(46 ${H-54})`}>
-          {([{x:1,y:0,z:0,label:'E',color:'#56ccf2'},{x:0,y:1,z:0,label:'N',color:'#39d98a'},{x:0,y:0,z:1/ex,label:'UP',color:'#f5b041'}]).map(({label,color,...p})=>{
+          {([{x:1,y:0,z:0,label:'E',color:'#56ccf2'},{x:0,y:1,z:0,label:'N',color:'#7dd3fc'},{x:0,y:0,z:1/ex,label:'UP',color:'#f5b041'}]).map(({label,color,...p})=>{
             const q=project(p);
             return <g key={label}><line x2={q.x*24} y2={q.y*24} stroke={color} strokeWidth="1.7"/><text x={q.x*32} y={q.y*32+3} fontSize="9.5" fontWeight="600" fill={color} textAnchor="middle">{label}</text></g>;
           })}
         </g>
         <g transform={`translate(102 ${H-16})`} fontSize="10" fontWeight="600">
-          <circle cx="0" cy="-3.5" r="3" fill="#39d98a"/><text x="7" y="0" fill="#b6becb">CLB</text>
+          <circle cx="0" cy="-3.5" r="3" fill="#7dd3fc"/><text x="7" y="0" fill="#b6becb">CLB</text>
           <circle cx="44" cy="-3.5" r="3" fill="#56ccf2"/><text x="51" y="0" fill="#b6becb">LVL</text>
           <circle cx="88" cy="-3.5" r="3" fill="#f5b041"/><text x="95" y="0" fill="#b6becb">DES</text>
           {showMcp&&<><line x1="132" y1="-3.5" x2="144" y2="-3.5" stroke="#d66efd" strokeWidth="1.5" strokeDasharray="3 2"/><text x="149" y="0" fill="#d8a2f5">MCP</text></>}

@@ -36,9 +36,10 @@ export function matchesPlan(d:PlanDraft,leg?:FlightLeg){
     (!nav||nav.cruiseAltitudeFt===Number(d.cruiseAltitude))&&(!d.terrain||p.terrain));
 }
 type Props={draft:PlanDraft;change:(next:PlanDraft)=>void;generate:()=>void;busy:boolean;pending:boolean;
-  paired:boolean;connected:boolean;error:string;ready:boolean};
+  paired:boolean;connected:boolean;error:string;ready:boolean;leg?:FlightLeg};
 const upper=(v:string)=>v.trim().toUpperCase();
-export function FlightPlanner({draft:d,change,generate,busy,pending,paired,connected,error,ready}:Props){
+const n=(v?:number|null,d=0)=>v==null?'—':v.toFixed(d);
+export function FlightPlanner({draft:d,change,generate,busy,pending,paired,connected,error,ready,leg}:Props){
   const issue=!connected?'Server offline':!paired?'Pairing required':planIssue(d);
   const pair=(label:string,airport:'origin'|'destination'|'alternate',rwy:'departureRunway'|'arrivalRunway'|'alternateRunway')=>
     <div className="xplan-pair xmc-compact-pair">
@@ -47,6 +48,8 @@ export function FlightPlanner({draft:d,change,generate,busy,pending,paired,conne
       <label><small>RWY</small><input aria-label={label+' runway'} value={d[rwy]} maxLength={3} placeholder={airport==='origin'?'34R':airport==='destination'?'24L':'—'}
         onChange={e=>change({...d,[rwy]:upper(e.target.value)})}/></label>
     </div>;
+  const sc=leg?.sceneryCoverage;
+  const scPresent=sc?sc.checked-sc.missing.length:0;
   return <form className="xplan-form xmc-fixed-form" onSubmit={e=>{e.preventDefault();if(!issue&&!busy)generate();}}>
     <fieldset disabled={busy} className="xmc-fixed-fieldset">
       {pair('Departure','origin','departureRunway')}
@@ -76,9 +79,26 @@ export function FlightPlanner({draft:d,change,generate,busy,pending,paired,conne
         <label className="xmc-enroute-field"><small>Enroute flight plan</small><input aria-label="Enroute flight plan" maxLength={16384} placeholder=".fms 1100 or FIX AWY FIX" value={d.procedures.enroute}
           onChange={e=>change({...d,procedures:{...d.procedures,enroute:e.target.value}})}/></label>
       </div>}
-      {d.navigationMode==='geometry'&&<p className="xmc-geo-note">Direct runway-to-runway geometric profile (navdata bypassed).</p>}
+      {d.navigationMode==='geometry'&&<p className="xmc-geo-note">DIRECT RWY-TO-RWY GEOMETRY</p>}
       <label className="xplan-check"><input type="checkbox" checked={d.terrain} onChange={e=>change({...d,terrain:e.target.checked})}/>Require local DEM terrain check</label>
     </fieldset>
+    {leg?.plan&&<div className="xmc-plan-summary">
+      <div className="xmc-plan-chips">
+        <span className={`xmc-plan-chip${leg.plan.fallbackReason?' is-warn':' is-ok'}`} title={leg.plan.fallbackReason || undefined}>
+          {leg.plan.resolvedMode==='procedure'?'PROC + AWY':leg.plan.resolvedMode==='airway'?'AWY + SYNTH':'SYNTHETIC'}
+        </span>
+        {sc&&<span className={`xmc-plan-chip${sc.missing.length?' is-warn':' is-ok'}`} title={sc.scope}>
+          DSF {scPresent}/{sc.checked}
+        </span>}
+        {leg.fms&&<span className="xmc-plan-chip">{leg.fms.length} FIXES</span>}
+      </div>
+      {leg.fms&&<ol className="xmc-plan-fixes">
+        {leg.fms.map((fix,i)=><li key={i}>
+          <span>{i+1}. {fix.ident?fix.ident+' · ':''}{n(fix.lat,3)}°, {n(fix.lon,3)}°</span>
+          <b>{fix.altitude} ft</b>
+        </li>)}
+      </ol>}
+    </div>}
     <div className="xmc-form-foot">
       {error?<p role="alert">{error}</p>:issue&&!busy?<p role="status">{issue}</p>:null}
       <button type="submit" className="xlf-start" disabled={busy||!!issue}><Route size={15}/>{pending?'Generating…':ready?'Regenerate route':'Generate route'}</button>

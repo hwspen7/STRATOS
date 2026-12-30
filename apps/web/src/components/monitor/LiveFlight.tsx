@@ -111,16 +111,16 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
           {notice && <p role="alert">{notice.message}</p>}
         </div>
         <div className="xmc-sync-bottom">
-          <p className="xmc-sync-note">{!connected ? 'Server disconnected' :
-            live?.phase==='buffering' ? 'Buffering…' :
-            live?.phase==='positioning' ? 'Positioning…' :
-            running ? 'Sync active' :
-            !checks[0][0] ? 'Native plugin required' :
-            !sim.outputEnabled ? 'Control output disabled' :
+          <p className="xmc-sync-note">{!connected ? 'SERVER OFFLINE' :
+            live?.phase==='buffering' ? 'BUFFERING' :
+            live?.phase==='positioning' ? 'POSITIONING' :
+            running ? 'SYNC ACTIVE' :
+            !checks[0][0] ? 'PLUGIN REQUIRED' :
+            !sim.outputEnabled ? 'OUTPUT LOCKED' :
             !checks[2][0] ? profile.issue :
-            sim.simPaused ? 'Sim paused · unpause to sync' :
-            !ready ? 'Controls unavailable' :
-            'Ready to sync'}</p>
+            sim.simPaused ? 'SIM PAUSED' :
+            !ready ? 'CONTROLS BUSY' :
+            'READY'}</p>
           {running ? <button type="button" className="xlf-stop" disabled={!live.owner} onClick={()=>send('live-stop')}><Square size={14}/>{live.owner ? 'Stop sync' : 'In use by another console'}</button>
             : <button type="button" className="xlf-start" disabled={!ready || !selected || busy} onClick={()=>send('live-start',hex)}>Start sync <ArrowRight size={15}/></button>}
         </div>

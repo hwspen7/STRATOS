@@ -4,14 +4,17 @@ import { decimateTrace, tracePath, trendGroups } from './telemetryTrends';
 
 const point = (at: number, ias: number | null) => ({ at, ias } as HistoryPoint);
 describe('consolidated telemetry', () => {
-  it('assigns every formerly charted signal exactly once', () => {
+  it('assigns every charted signal exactly once across all groups', () => {
     const keys = Object.values(trendGroups).flatMap(group => group.lanes.flatMap(lane => lane.traces.map(trace => trace.key)));
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys.sort()).toEqual([
-      'actualPitch','actualRoll','agl','alpha','altitude','beta','egtL','egtR','flapActual','flapSelected',
-      'fuelFlowL','fuelFlowR','gear0','gear1','gear2','gload','gs','ias','inputPitch','inputRoll',
-      'n1L','n1R','n2L','n2R','pitch','pitchRate','risk','roll','rollRate','selectedAltitude',
-      'spoiler','tas','throttle','verticalSpeed','yawRate',
+      'actualPitch','actualRoll','agl','ailL','ailR','alpha','altitude','battV','beta','brakeL','brakeR',
+      'busV','cabinAlt','cgMac','dragKn','egtL','egtR','elevL','elevR','elevTrim','flapActual','flapSelected',
+      'fpa','fuelFlowL','fuelFlowR','fuelKg','gear0','gear1','gear2','gload','gs','gsDev','heading','hyd1','hyd2',
+      'ias','inputPitch','inputRoll','liftKn','locDev','mach','n1L','n1R','n2L','n2R','oat','oilL','oilR',
+      'pitch','pitchMom','pitchRate','reverse','risk','riskApp','riskHandling','riskProp','riskSys','roll','rollMom','rollRate',
+      'rudderDeg','selectedAltitude','selectedHeading','sideKn','spoiler','tas','throttle','track','turbulence',
+      'verticalSpeed','windKt','windShear','windVert','wingIce','yawMom','yawRate',
     ].sort());
   });
   it('retains extrema and missing samples when compressed', () => {

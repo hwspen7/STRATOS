@@ -68,7 +68,7 @@ const LANES: LaneSpec[] = [
   { title: 'IAS', key: 'ias', unit: 'KT', color: '#38bdf8' },
   { title: 'ALTITUDE', key: 'alt', unit: 'FT', color: '#a78bfa' },
   { title: 'V/S', key: 'vs', unit: 'FPM', color: '#fbbf24' },
-  { title: 'ENG N1', key: 'n1l', secondary: 'n1r', unit: '%', color: '#34d399', secondaryColor: '#6ee7b7' },
+  { title: 'ENG N1', key: 'n1l', secondary: 'n1r', unit: '%', color: '#38bdf8', secondaryColor: '#94a3b8' },
   { title: 'CAS RISK', key: 'risk', unit: '/100', color: '#f87171' },
 ];
 

@@ -74,7 +74,7 @@
 }
 .xlf .xinc-events button[aria-pressed='true'] {
   background: #123850;
-  color: #74e5c8;
+  color: #bae6fd;
 }
 .xinc-event {
   border-top: 1px solid #315164;
@@ -91,7 +91,7 @@
   margin-top: 10px;
 }
 .xlf .xinc input[type='range'] {
-  accent-color: #60e2bf;
+  accent-color: #38bdf8;
 }
 @media (max-width: 760px) {
   .xinc-layout {

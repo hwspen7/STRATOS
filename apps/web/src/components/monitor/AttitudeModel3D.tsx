@@ -114,15 +114,15 @@ export function AttitudeModel3D({ telemetry, live }: { telemetry: FlightTelemetr
     <svg className="aircraft-scene" viewBox="0 0 700 360" role="img" aria-label={valid ? 'Three-dimensional aircraft model driven by simulator roll pitch and heading telemetry' : 'Aircraft attitude waiting for telemetry'}>
       <defs>
         <linearGradient id="xmc-3d-bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#14385a"/>
-          <stop offset="1" stopColor="#0a2138"/>
+          <stop offset="0" stopColor="#0d1016"/>
+          <stop offset="1" stopColor="#050608"/>
         </linearGradient>
         <radialGradient id="xmc-3d-glow" cx="50%" cy="44%" r="70%">
-          <stop offset="0" stopColor="#3b7fb4" stopOpacity="0.28"/>
-          <stop offset="1" stopColor="#3b7fb4" stopOpacity="0"/>
+          <stop offset="0" stopColor="#38bdf8" stopOpacity="0.10"/>
+          <stop offset="1" stopColor="#38bdf8" stopOpacity="0"/>
         </radialGradient>
         <radialGradient id="xmc-3d-shadow" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="#000" stopOpacity="0.28"/>
+          <stop offset="0" stopColor="#000" stopOpacity="0.10"/>
           <stop offset="1" stopColor="#000" stopOpacity="0"/>
         </radialGradient>
       </defs>
@@ -130,12 +130,12 @@ export function AttitudeModel3D({ telemetry, live }: { telemetry: FlightTelemetr
       <rect x="0" y="0" width="700" height="360" rx="10" fill="url(#xmc-3d-bg)"/>
       <rect x="0" y="0" width="700" height="360" rx="10" fill="url(#xmc-3d-glow)"/>
 
-      {Array.from({ length: 8 }, (_, i) => 90 + i * 65).map((x) => <line key={`vx-${x}`} x1={x} y1="62" x2={x} y2="288" stroke="#25506f" strokeDasharray="2 7"/>) }
-      {Array.from({ length: 5 }, (_, i) => 84 + i * 48).map((y) => <line key={`hy-${y}`} x1="82" y1={y} x2="618" y2={y} stroke="#25506f" strokeDasharray="2 7"/>) }
-      <ellipse cx="350" cy="169" rx="174" ry="72" fill="none" stroke="#2e6b8f" strokeDasharray="4 7" opacity="0.8"/>
-      <line x1="350" y1="56" x2="350" y2="294" stroke="#3e7ea2" strokeDasharray="4 6" opacity="0.7"/>
-      <line x1="172" y1="169" x2="528" y2="169" stroke="#2e6b8f" strokeDasharray="4 6" opacity="0.6"/>
-      <circle cx="350" cy="169" r="4" fill="#6ba7c8"/>
+      {Array.from({ length: 8 }, (_, i) => 90 + i * 65).map((x) => <line key={`vx-${x}`} x1={x} y1="62" x2={x} y2="288" stroke="#1d222c" strokeDasharray="2 7"/>) }
+      {Array.from({ length: 5 }, (_, i) => 84 + i * 48).map((y) => <line key={`hy-${y}`} x1="82" y1={y} x2="618" y2={y} stroke="#1d222c" strokeDasharray="2 7"/>) }
+      <ellipse cx="350" cy="169" rx="174" ry="72" fill="none" stroke="#2a303c" strokeDasharray="4 7" opacity="0.8"/>
+      <line x1="350" y1="56" x2="350" y2="294" stroke="#384152" strokeDasharray="4 6" opacity="0.7"/>
+      <line x1="172" y1="169" x2="528" y2="169" stroke="#2a303c" strokeDasharray="4 6" opacity="0.6"/>
+      <circle cx="350" cy="169" r="4" fill="#38bdf8"/>
 
       {valid && shadow.length > 2 && <polygon points={shadow.map((point) => `${point.x.toFixed(1)},${(point.y + 34).toFixed(1)}`).join(' ')} fill="url(#xmc-3d-shadow)" opacity="0.9"/>}
 
@@ -143,7 +143,7 @@ export function AttitudeModel3D({ telemetry, live }: { telemetry: FlightTelemetr
         key={index}
         points={face.points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ')}
         fill={face.fill}
-        stroke={face.stroke ?? '#dcefff'}
+        stroke={face.stroke ?? '#cbd2df'}
         strokeWidth="1.15"
         strokeLinejoin="round"
         opacity={face.opacity ?? 1}
@@ -155,13 +155,13 @@ export function AttitudeModel3D({ telemetry, live }: { telemetry: FlightTelemetr
       </>}
 
       {!valid && <g>
-        <rect x="252" y="144" width="196" height="52" rx="7" fill="#091827" stroke="#355874"/>
-        <text x="350" y="165" textAnchor="middle" fill="#d7eef8" fontSize="14" fontWeight="700">WAITING FOR SIMULATOR</text>
-        <text x="350" y="183" textAnchor="middle" fill="#88acc1" fontSize="11">No discrete pose received</text>
+        <rect x="252" y="144" width="196" height="52" rx="7" fill="#090b0f" stroke="#2a303c"/>
+        <text x="350" y="165" textAnchor="middle" fill="#f3f4f6" fontSize="14" fontWeight="700">WAITING FOR SIMULATOR</text>
+        <text x="350" y="183" textAnchor="middle" fill="#8e97a8" fontSize="11">No discrete pose received</text>
       </g>}
 
-      <text x="18" y="24" fill="#76a5c4" fontSize="11" fontWeight="700">WORLD FRAME / BODY AXES</text>
-      <text x="18" y="340" fill="#6e97b2" fontSize="10">ACTUAL X-PLANE VALUES · NOT PHONE TILT</text>
+      <text x="18" y="24" fill="#8e97a8" fontSize="11" fontWeight="700">WORLD FRAME / BODY AXES</text>
+      <text x="18" y="340" fill="#6b7280" fontSize="10">X-PLANE BODY FRAME</text>
     </svg>
 
     <div className="model-angles">

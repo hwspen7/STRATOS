@@ -65,16 +65,18 @@ function DesktopWorkspace({ flight, onMobile }: { flight: ReturnType<typeof useF
                 <stop offset="100%" stopColor="#64748b"/>
               </linearGradient>
               <linearGradient id="stratos-f117-arc" x1="3" y1="26" x2="37" y2="9" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#34d399" stopOpacity="0"/>
-                <stop offset="48%" stopColor="#34d399" stopOpacity="0.98"/>
-                <stop offset="100%" stopColor="#a7f3d0" stopOpacity="0"/>
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0"/>
+                <stop offset="32%" stopColor="#38bdf8" stopOpacity="0.95"/>
+                <stop offset="62%" stopColor="#38bdf8" stopOpacity="0.98"/>
+                <stop offset="86%" stopColor="#bae6fd" stopOpacity="0.88"/>
+                <stop offset="100%" stopColor="#bae6fd" stopOpacity="0"/>
               </linearGradient>
             </defs>
             <path d="M19.1 2.2L4.5 29.8L17.9 23.6L19.1 2.2Z" fill="url(#stratos-f117-l)"/>
             <path d="M20.9 2.2L35.5 29.8L22.1 23.6L20.9 2.2Z" fill="url(#stratos-f117-r)"/>
             <path d="M20 23.2L15.2 33.4L20 29.8L24.8 33.4L20 23.2Z" fill="url(#stratos-f117-tail)"/>
             <path d="M3.5 24.8C11.2 18.6 22.4 13.0 36.2 9.4" stroke="url(#stratos-f117-arc)" strokeWidth="2.0" strokeLinecap="round"/>
-            <circle cx="26.8" cy="12.6" r="2.1" fill="#34d399"/>
+            <circle cx="26.8" cy="12.6" r="2.2" fill="#7dd3fc"/>
           </svg>
         </span>
         <strong>STRATOS</strong>

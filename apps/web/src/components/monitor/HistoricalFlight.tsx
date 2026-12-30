@@ -53,6 +53,8 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
     [weather, setWeather] = useState(false);
   const [error, setError] = useState(''),
     [filter, setFilter] = useState('');
+  const [centerView, setCenterView] = useState<'map' | 'review'>('map');
+  const [rightTab, setRightTab] = useState<'dispatch' | 'report'>('dispatch');
   const replay = live?.replay,
     active = !!replay,
     physics = !!replay?.physics,
@@ -109,6 +111,13 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
   useEffect(() => {
     if (!active) setSeek(null);
   }, [active]);
+  useEffect(() => {
+    setCenterView('map');
+  }, [planning, leg?.id]);
+  useEffect(() => {
+    if (live?.evidence && !busy) setRightTab('report');
+    else setRightTab('dispatch');
+  }, [live?.evidence, busy, leg?.id]);
   useEffect(()=>{
     if(!planToken)return;
     if(!connected){
@@ -183,7 +192,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
             </label>
           )}
           {planning ? (
-            <FlightPlanner draft={draft} busy={busy} pending={!!planToken} paired={!!pair} connected={connected}
+            <FlightPlanner draft={draft} leg={leg} busy={busy} pending={!!planToken} paired={!!pair} connected={connected}
               error={planError} ready={!!leg} change={next=>{setGenerated('');setPlanError('');setDraft(next);}} generate={generate}/>
           ) : (
             <div className="xmc-replay-pane">
@@ -320,14 +329,26 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
                   : planning ? 'DISPATCH PREVIEW' : 'ARCHIVE VIEW'}
               </small>
             </div>
-            <strong role="status" className={live?.phase === 'tracking' ? 'xlf-confirmed' : ''}>
-              {active ? (replay.paused ? 'HOLDING' : live?.phase.toUpperCase()) : leg ? 'PREVIEW' : planning ? (planToken?'PLANNING':planError?'CHECK PLAN':'DRAFT') : 'ARCHIVE'}
-            </strong>
+            <div className="xmc-center-head-right">
+              {leg && !leg.scenarioId && !leg.plannedMission && (
+                <div className="xmc-center-toggle" role="group" aria-label="Center view">
+                  <button type="button" aria-pressed={centerView === 'map'} onClick={() => setCenterView('map')}>MAP</button>
+                  <button type="button" aria-pressed={centerView === 'review'} onClick={() => setCenterView('review')}>REVIEW</button>
+                </div>
+              )}
+              <strong role="status" className={live?.phase === 'tracking' ? 'xlf-confirmed' : ''}>
+                {active ? (replay.paused ? 'HOLDING' : live?.phase.toUpperCase()) : leg ? 'PREVIEW' : planning ? (planToken?'PLANNING':planError?'CHECK PLAN':'DRAFT') : 'ARCHIVE'}
+              </strong>
+            </div>
           </div>
           {progress?.faultControl&&progress.faultControl.mode!=='normal'&&<p role="alert">FAULT CONTROL · {progress.faultControl.mode.toUpperCase()} · {progress.faultControl.reasons.join(' · ')}</p>}
           {leg?.plan?.navigation&&<p className="xmc-route-strip">AIRAC {leg.plan.navigation.cycle} · {leg.plan.navigation.airways.join(' / ')} · {leg.plan.navigation.cruiseAltitudeFt} FT · MORA {leg.plan.navigation.moraMaxFt} FT</p>}
           <div className="xmc-map-stage">
-            {p ? (
+            {centerView === 'review' && leg && !leg.scenarioId && !leg.plannedMission ? (
+              <div className="xmc-review-scroll">
+                <FlightReview leg={leg} weather={samples} jump={active ? undefined : (atMs) => { setCursor(atMs); setCenterView('map'); }} />
+              </div>
+            ) : p ? (
               <AviationChart
                 key={leg?.id}
                 initialMode="street"
@@ -405,8 +426,7 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
               ))}
             </div>
           )}
-          {physics && progress && <PhysicsReadout progress={progress} sim={sim} />}
-          {leg && !leg.scenarioId && !leg.plannedMission && <FlightReview leg={leg} weather={samples} jump={active ? undefined : setCursor} />}
+
         </section>
         <section className="xlf-sync">
           <div className="xmc-sync-top">
@@ -462,21 +482,24 @@ export function HistoricalFlight({ planning, socket, tabs, checks, initialHex }:
                 Last flight report
               </button>
             </>}
-            {live?.evidence && !busy && <FlightResult report={live.evidence} />}
-            {!live?.evidence && live?.message && <p role="alert">{live.message}</p>}
-            {notice && <p role="alert">{notice.message}</p>}
-            {active && (
-              <p>
-                Player · {fmt(sim.telemetry.latitudeDegrees ?? undefined, 4)}° / {fmt(sim.telemetry.longitudeDegrees ?? undefined, 4)}° · {fmt(sim.telemetry.altitudeFeet ?? undefined)} FT
-              </p>
-            )}
-            {planning && leg?.plan && (
-              <div className={`xmc-resolved-banner${leg.plan.fallbackReason ? ' is-fallback' : ''}`}>
-                <b>{leg.plan.resolvedMode === 'procedure' ? 'PROCEDURES + AIRWAYS' : leg.plan.resolvedMode === 'airway' ? 'AIRWAYS + SYNTHETIC' : 'SYNTHETIC GEOMETRY'}</b>
-                {leg.plan.fallbackReason && <small>{leg.plan.fallbackReason}</small>}
+            {!busy && live?.evidence && leg?.route?.aircraft === 'B738' && (
+              <div className="xmc-subtabs xmc-right-tabs" role="group" aria-label="Right panel view">
+                <button type="button" aria-pressed={rightTab === 'dispatch'} onClick={() => setRightTab('dispatch')}>DISPATCH</button>
+                <button type="button" aria-pressed={rightTab === 'report'} onClick={() => setRightTab('report')}>LAST FLIGHT</button>
               </div>
             )}
-            {!busy && leg?.route?.aircraft === 'B738' && (
+            {!live?.evidence && live?.message && <p role="alert">{live.message}</p>}
+            {notice && <p role="alert">{notice.message}</p>}
+            {active && !physics && (
+              <p className="xmc-player-strip">
+                {fmt(sim.telemetry.latitudeDegrees ?? undefined, 4)}° / {fmt(sim.telemetry.longitudeDegrees ?? undefined, 4)}° · {fmt(sim.telemetry.altitudeFeet ?? undefined)} FT
+              </p>
+            )}
+            {physics && progress && <PhysicsReadout progress={progress} sim={sim} />}
+            {!busy && live?.evidence && (rightTab === 'report' || leg?.route?.aircraft !== 'B738') && (
+              <FlightResult report={live.evidence} />
+            )}
+            {!busy && leg?.route?.aircraft === 'B738' && (!live?.evidence || rightTab === 'dispatch') && (
               <PhysicsPanel
                 key={leg.id + profile.name}
                 record={record} weatherEnabled={!planning&&weather}
