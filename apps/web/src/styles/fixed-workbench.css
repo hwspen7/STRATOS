@@ -19,7 +19,7 @@
   border-radius: 5px; padding: 7px 11px; font-family: inherit; font-size: 12px; font-weight: 550; line-height: 1.1;
 }
 .xmc-workbench .xmc-segment button:hover { background: var(--wb-raised); color: var(--wb-text); }
-.xmc-workbench .xmc-segment button[aria-pressed="true"] { background: var(--wb-selected); border-color: #426966; color: var(--wb-accent); }
+.xmc-workbench .xmc-segment button[aria-pressed="true"] { background: var(--wb-selected); border-color: var(--wb-selected-border); color: var(--wb-accent); }
 .xmc-workbench .xmc-inline-status { color: var(--wb-muted); font-size: 11px; }
 .xmc-workbench .xmc-overview, .xmc-workbench .xlf, .xmc-workbench .xfr { height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 12px 14px; gap: 10px; }
 .xmc-workbench .xmc-overview-grid { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); grid-template-rows: minmax(0, 1fr) minmax(238px, 27%); gap: 10px; flex: 1; min-height: 0; }

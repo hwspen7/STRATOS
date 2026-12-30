@@ -1,6 +1,5 @@
-import {SystemsPanel} from './FlightReview';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, Radio, RefreshCw, Search, Square, Plane, CheckCircle2, Circle } from 'lucide-react';
+import { ArrowRight, RefreshCw, Search, Square, Plane, CheckCircle2, Circle } from 'lucide-react';
 import { playerProfile, type LiveAircraft, type LivePoint } from '@xplane/shared';
 import type { useControlSocket } from '../../network/useControlSocket';
 import { HistoricalFlight } from './HistoricalFlight';
@@ -20,7 +19,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   const { directory, serverStatus, connected, send, notice } = socket;
   const { liveFlight: live, simulator: sim } = serverStatus;
   const [code,setCode] = useState(''), [query,setQuery] = useState(''), [hex,setHex] = useState('');
-  const [view,setView]=useState<'live'|'plan'|'history'|'investigation'>('live');
+  const [view,setView]=useState<'live'|'plan'|'history'>('live');
   const [busy,setBusy] = useState(false);
   const [history,setHistory] = useState<{at:number; latitude:number; longitude:number}[]>([]);
   const running = live && !['idle','stopped'].includes(live.phase);
@@ -34,7 +33,7 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   const checks = [
     [connected && sim.transport === 'native' && sim.telemetryFresh && !!sim.livePlugin, 'Native plugin'],
     [sim.outputEnabled,'Output enabled'],
-    [!profile.issue,profile.name],
+    [!profile.issue, profile.name === 'Laminar Research 737-800' ? 'B737-800 loaded' : profile.name],
     [!serverStatus.armed && sim.nativeArmed === false && sim.simPaused === false &&
       !!sim.livePlugin && !['busy','unsupported'].includes(sim.livePlugin.state), 'Controls clear'],
   ] as const;
@@ -55,80 +54,76 @@ export function LiveFlight({socket,visible}:{socket:ReturnType<typeof useControl
   };
   const current=running?(live?.replay?(live.replay.plannedMission?'plan':'history'):'live'):view;
   const tabs=<div className="xlf-tabs" role="group" aria-label="Flight mode">
-    {([['live','Live Flight'],['plan','Plan Flight'],['history','Historical Flight'],['investigation','Investigation']] as const).map(([key,label])=>
-      <button key={key} aria-pressed={current===key} disabled={running} onClick={()=>setView(key)}>{label}</button>)}
+    {([['live','LIVE'],['plan','PLAN'],['history','REPLAY']] as const).map(([key,label])=>
+      <button key={key} type="button" aria-pressed={current===key} disabled={running} onClick={()=>setView(key)}>{label}</button>)}
   </div>;
-  if (current!=='live') return <HistoricalFlight planning={current==='plan'} investigation={current==='investigation'} openHistorical={()=>setView('history')} socket={socket} tabs={tabs} checks={checks} initialHex={hex}/>;
+  if (current!=='live') return <HistoricalFlight planning={current==='plan'} socket={socket} tabs={tabs} checks={checks} initialHex={hex}/>;
   return <main className="xlf xpd-dashboard">
-    <header><h1>Flight operations</h1>
-      {tabs}
-      <div className="xlf-source"><Radio size={16}/> ADS-B · <a href="https://www.adsb.lol/docs/open-data/api" target="_blank" rel="noreferrer">adsb.lol</a> · ODbL 1.0</div>
-    </header>
     <div className="xlf-grid">
       <section className="xlf-directory">
-        <div className="xlf-heading"><h2>Airborne 737-800s</h2><small>{directory ? results.length+' MATCHES' : 'B738'}</small></div>
-        <form onSubmit={e=>{e.preventDefault();refresh();}}>
-          {live?.paired ? <label><Search size={16}/><input aria-label="Filter flights" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Callsign, registration or hex"/></label>
+        {tabs}
+        <div className="xlf-heading"><h2>LIVE ADS-B</h2><small>{directory ? results.length+' ACTIVE' : 'adsb.lol'}</small></div>
+        <form className="xmc-live-search" onSubmit={e=>{e.preventDefault();refresh();}}>
+          {!connected || live?.paired ? <label><Search size={14}/><input aria-label="Filter flights" disabled={!connected} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Callsign, reg or hex"/></label>
             : <label><input aria-label="Pairing code" value={code} type="password" autoComplete="off" placeholder="Server pairing code" onChange={e=>setCode(e.target.value)}/></label>}
-          <button type="submit" disabled={!connected || busy || running || (!live?.paired && !code.trim())} aria-label={live?.paired?'Refresh flights':'Find flights'}>
-            {live?.paired ? <RefreshCw size={16}/> : 'Find flights'}</button>
+          <button type="submit" className="xmc-btn-sec" disabled={!connected || busy || running || (!live?.paired && !code.trim())} aria-label={!connected || live?.paired?'Refresh flights':'Find flights'}>
+            {!connected || live?.paired ? <RefreshCw size={14}/> : 'Find'}</button>
         </form>
         {directory?.error && <p role="alert">{directory.error}</p>}
-        {busy ? <p role="status">Requesting airborne aircraft…</p> :
-          !directory ? <p>{connected ? 'Pairing code required' : 'Waiting for the XMC server…'}</p> :
-          !results.length && !directory.error ? <p>No matching flights</p> : null}
-        {!busy && results.length>0 && <>
-          <div className="xlf-row"><small>CALLSIGN</small><small>MSL · FT</small><small>GS · KT</small></div>
+        {busy ? <p role="status">Querying ADS-B…</p> :
+          !directory ? <p className="xmc-empty-note">{connected ? (live?.paired ? 'Click Refresh to load live traffic' : 'Enter pairing code to load live traffic') : 'Waiting for XMC server…'}</p> :
+          !results.length && !directory.error ? <p className="xmc-empty-note">No matching flights</p> : null}
+        {!busy && results.length>0 && <div className="xmc-seg-box">
+          <div className="xlf-row"><small>CALLSIGN</small><small>ALT FT</small><small>GS KT</small></div>
           <div className="xlf-results">{results.slice(0,80).map(row =>
-            <button className="xlf-row" disabled={running} aria-pressed={row.hex===aircraft?.hex} key={row.hex} onClick={()=>setHex(row.hex)}>
+            <button type="button" className="xlf-row" disabled={running} aria-pressed={row.hex===aircraft?.hex} key={row.hex} onClick={()=>setHex(row.hex)}>
               <span><b>{row.callsign}</b><small>{row.registration || row.hex.toUpperCase()}</small></span>
               <span>{feet(row)}</span><span>{knots(row)}</span>
             </button>)}</div>
-          <footer>{results.length>80?'Top 80 · ':''}Snapshot · {utc(results[0].at)}</footer>
-        </>}
+          <footer>{results.length>80?'Top 80 · ':''}{utc(results[0].at)}</footer>
+        </div>}
       </section>
       <section className="xlf-track">
-        <div className="xlf-heading"><div><h2>{aircraft?.callsign ?? 'Flight path'}</h2>
-          <small>{aircraft ? [aircraft.registration,aircraft.hex.toUpperCase(),'B738'].filter(Boolean).join('  /  ') : 'BOEING 737-800'}</small></div>
+        <div className="xlf-heading"><div><h2>{aircraft?.callsign ?? 'ROUTE MAP'}</h2>
+          <small>{aircraft ? [aircraft.registration,aircraft.hex.toUpperCase()].filter(Boolean).join(' · ') : 'SELECT TRAFFIC'}</small></div>
           <strong role="status" className={tracking?'xlf-confirmed':''}>{running ? live.phase.toUpperCase() : selected?'PREVIEW':live?.phase.toUpperCase() ?? 'OFFLINE'}</strong></div>
-        {point ? <AviationChart key={aircraft?.hex} initialMode="street" live={true} history={history}
-          t={{latitudeDegrees:point.lat,longitudeDegrees:point.lon,headingDegrees:point.track,flightPathDegrees:Math.atan2(point.climbMps,point.speedMps)*180/Math.PI}}/> :
-          <div className="xlf-empty"><Plane size={40} strokeWidth={1.2}/><b>Select an airborne flight</b>
-            </div>}
-        <div className="xlf-values">
-          {[['ALTITUDE · FT MSL',feet(point)],['GROUND SPEED · KT',knots(point)],['TRUE TRACK · °',fmt(point?.track,1)],
-            ['VERTICAL · FT/MIN', point ? fmt(point.climbMps*60/.3048) : '—']].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}
+        <div className="xmc-map-stage">
+          {point ? <AviationChart key={aircraft?.hex} initialMode="street" live={true} history={history}
+            t={{latitudeDegrees:point.lat,longitudeDegrees:point.lon,headingDegrees:point.track,flightPathDegrees:Math.atan2(point.climbMps,point.speedMps)*180/Math.PI}}/> :
+            <div className="xlf-empty"><Plane size={34} strokeWidth={1.2}/><b>Select an airborne flight</b></div>}
         </div>
-        <SystemsPanel point={target} sim={sim} active={!!tracking}/>
-        {target && <footer>Estimated attitude · HDG {fmt(target.heading,1)}° · Pitch {fmt(target.pitch,1)}° · Bank {fmt(target.roll,1)}°</footer>}
-        <footer>{target?'Commanded path · '+live!.delayMs/1000+' s delay':aircraft?'ADS-B snapshot · '+utc(aircraft.at):'ADS-B observations'}
-          {live?.ageMs != null && ' · Last fix '+fmt(live.ageMs/1000,1)+' s ago'}
-</footer>
+        <div className="xlf-values">
+          {[['ALT · FT',feet(point)],['GS · KT',knots(point)],['TRK · °',fmt(point?.track,1)],
+            ['V/S · FPM', point ? fmt(point.climbMps*60/.3048) : '—']].map(([k,v])=><div key={k}><small>{k}</small><b className={v==='—'?'xmc-dim-val':''}>{v}</b></div>)}
+        </div>
+        {target && <footer>HDG {fmt(target.heading,1)}° · PITCH {fmt(target.pitch,1)}° · BANK {fmt(target.roll,1)}° · {live!.delayMs/1000}s DELAY{live?.ageMs != null ? ` · FIX ${fmt(live.ageMs/1000,1)}s` : ''}</footer>}
       </section>
       <section className="xlf-sync">
-        <div className="xlf-heading"><h2>X-Plane 12</h2><small>{sim.livePlugin?.state.toUpperCase() ?? 'NO LIVE PLUGIN'}{sim.simPaused?' · PAUSED':''}</small></div>
-        <div className="xlf-checks">{checks.map(([ok,label])=><span key={label} className={ok?'xlf-check':''}>
-          {ok?<CheckCircle2 size={15}/>:<Circle size={15}/>}{label}</span>)}</div>
-        {tracking && <div className="xlf-player">
-          <small>PLAYER READBACK</small>
-          <p>{fmt(sim.telemetry.latitudeDegrees,5)}° / {fmt(sim.telemetry.longitudeDegrees,5)}°<br/>
-            {fmt(sim.telemetry.altitudeFeet)} ft MSL · {fmt(sim.telemetry.headingDegrees,1)}°</p>
-        </div>}
-        {live?.message && <p role="alert">{live.message}</p>}
-        {notice && <p role="alert">{notice.message}</p>}
-        <p>{!connected ? 'Server disconnected' :
-          live?.phase==='buffering' ? 'Buffering…' :
-          live?.phase==='positioning' ? 'Positioning…' :
-          running ? 'Active · stop pauses X-Plane' :
-          !checks[0][0] ? 'Native plugin required' :
-          !sim.outputEnabled ? 'Control output disabled' :
-          !checks[2][0] ? profile.issue :
-          sim.simPaused ? 'Paused · reload required' :
-          !ready ? 'Controls unavailable' :
-          'Sync · stop pauses X-Plane'}</p>
-        {running ? <button className="xlf-stop" disabled={!live.owner} onClick={()=>send('live-stop')}><Square size={14}/>{live.owner ? 'Stop sync' : 'In use by another console'}</button>
-          : <button className="xlf-start" disabled={!ready || !selected || busy} onClick={()=>send('live-start',hex)}>Start sync <ArrowRight size={16}/></button>}
-        <footer>Estimated orientation</footer>
+        <div className="xmc-sync-top">
+          <div className="xlf-heading"><h2>X-PLANE 12</h2><small>{sim.livePlugin?.state.toUpperCase() ?? 'OFFLINE'}{sim.simPaused?' · PAUSED':''}</small></div>
+          <div className="xlf-checks">{checks.map(([ok,label])=><span key={label} className={ok?'xlf-check':''}>
+            {ok?<CheckCircle2 size={14}/>:<Circle size={14}/>}{label}</span>)}</div>
+          {tracking && <div className="xlf-player">
+            <small>PLAYER READBACK</small>
+            <p>{fmt(sim.telemetry.latitudeDegrees,4)}° / {fmt(sim.telemetry.longitudeDegrees,4)}° · {fmt(sim.telemetry.altitudeFeet)} FT · {fmt(sim.telemetry.headingDegrees,1)}°</p>
+          </div>}
+          {live?.message && <p role="alert">{live.message}</p>}
+          {notice && <p role="alert">{notice.message}</p>}
+        </div>
+        <div className="xmc-sync-bottom">
+          <p className="xmc-sync-note">{!connected ? 'Server disconnected' :
+            live?.phase==='buffering' ? 'Buffering…' :
+            live?.phase==='positioning' ? 'Positioning…' :
+            running ? 'Sync active' :
+            !checks[0][0] ? 'Native plugin required' :
+            !sim.outputEnabled ? 'Control output disabled' :
+            !checks[2][0] ? profile.issue :
+            sim.simPaused ? 'Sim paused · unpause to sync' :
+            !ready ? 'Controls unavailable' :
+            'Ready to sync'}</p>
+          {running ? <button type="button" className="xlf-stop" disabled={!live.owner} onClick={()=>send('live-stop')}><Square size={14}/>{live.owner ? 'Stop sync' : 'In use by another console'}</button>
+            : <button type="button" className="xlf-start" disabled={!ready || !selected || busy} onClick={()=>send('live-start',hex)}>Start sync <ArrowRight size={15}/></button>}
+        </div>
       </section>
     </div>
   </main>;

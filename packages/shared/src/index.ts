@@ -978,6 +978,8 @@ export interface RoutePlan {
  terrain?:TerrainRoutePlan;
  missionEvidence?:MissionPlanEvidence;
   navigation?:MissionNavigation;
+  resolvedMode?:'procedure'|'airway'|'geometry';
+  fallbackReason?:string;
   departure: RouteRunway;
   arrival: RouteRunway;
   first: number;

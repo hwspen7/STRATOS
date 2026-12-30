@@ -17,6 +17,7 @@ export const settings = {
   tlsCertFile: process.env.TLS_CERT_FILE || '',
   tlsKeyFile: process.env.TLS_KEY_FILE || '',
   pairingCode: process.env.PAIRING_CODE?.trim() || String(randomInt(100000, 1000000)),
+  localAutoPair: process.env.LOCAL_AUTO_PAIR !== 'false',
   outputEnabled: process.env.XPLANE_OUTPUT_ENABLED === 'true',
   transport: process.env.XPLANE_TRANSPORT === 'native' ? 'native' as const : 'udp' as const,
   nativeToken: process.env.NATIVE_SHARED_TOKEN || '',

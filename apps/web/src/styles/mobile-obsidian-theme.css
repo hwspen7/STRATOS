@@ -1,0 +1,467 @@
+/* Pure visual obsidian-black Boeing 787 glass-cockpit theme for MobileCockpit.
+   Strictly overrides colors, surfaces, borders, typography, and accents only—
+   preserving all existing mobile layout geometry, media queries, and touch behavior. */
+
+html .mobile-cockpit.fd-layout {
+  background: #050608;
+  color: #f1f5f9;
+  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Top control & status bar */
+html .mobile-cockpit.fd-layout .fd-topbar {
+  border-bottom-color: #1f242d;
+}
+html .mobile-cockpit.fd-layout .fd-link-status {
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .status-orb {
+  background: #525a69;
+  box-shadow: 0 0 0 3px rgba(82, 90, 105, 0.22);
+}
+html .mobile-cockpit.fd-layout .status-orb.linked {
+  background: #cbd2df;
+  box-shadow: 0 0 0 3px rgba(203, 210, 223, 0.18);
+}
+html .mobile-cockpit.fd-layout .status-orb.armed {
+  background: #34d399;
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.22);
+}
+html .mobile-cockpit.fd-layout .fd-link-metrics {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-link-metrics .fd-metric-good {
+  color: #34d399;
+}
+html .mobile-cockpit.fd-layout .fd-link-metrics .fd-metric-off {
+  color: #f87171;
+}
+html .mobile-cockpit.fd-layout .fd-link-metrics .fd-metric-paused {
+  color: #fbbf24;
+}
+
+html .mobile-cockpit.fd-layout .fd-bar-button,
+html .mobile-cockpit.fd-layout .fd-bar-icon {
+  background: #11141a;
+  border-color: #2c3340;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-bar-recenter,
+html .mobile-cockpit.fd-layout .fd-bar-motion {
+  background: #13171f;
+  border-color: #323947;
+  color: #e8ecf2;
+}
+html .mobile-cockpit.fd-layout .fd-bar-arm {
+  background: #0d261c;
+  border-color: #266b4f;
+  color: #6ee7b7;
+}
+html .mobile-cockpit.fd-layout .fd-bar-disarm {
+  background: #2a1014;
+  border-color: #7f2b36;
+  color: #fca5a5;
+}
+html .mobile-cockpit.fd-layout .fd-bar-resume {
+  background: #0f2920;
+  border-color: #2d7a5e;
+  color: #6ee7b7;
+}
+html .mobile-cockpit.fd-layout .fd-bar-button:focus-visible,
+html .mobile-cockpit.fd-layout .fd-bar-icon:focus-visible {
+  outline: 2px solid #9aa3b2;
+  outline-offset: 1px;
+}
+
+/* Recording tools dropdown */
+html .mobile-cockpit.fd-layout .fd-tools-menu {
+  background: #0b0d12;
+  border-color: #2a303c;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.78);
+}
+html .mobile-cockpit.fd-layout .fd-tools-menu > span {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-tools-menu button {
+  background: #141820;
+  border-color: #2c3340;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Shared obsidian cockpit tiles */
+html .mobile-cockpit.fd-layout .fd-tile {
+  background: #0a0c10;
+  border-color: #222731;
+}
+html .mobile-cockpit.fd-layout .fd-tile-title {
+  color: #cbd2df;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-tile-title span {
+  color: #8e97a8;
+}
+
+/* Center PFD bezel & live roll/pitch command feedback */
+html .mobile-cockpit.fd-layout .xmc-pfd {
+  background: #090a0d;
+  border-color: #222731;
+  border-radius: 6px;
+}
+html .mobile-cockpit.fd-layout .fd-command-feedback {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-command-feedback strong {
+  color: #ffffff;
+}
+html .mobile-cockpit.fd-layout .fd-command-track {
+  background: #171b23;
+}
+html .mobile-cockpit.fd-layout .fd-command-track::after {
+  background: #525a69;
+}
+html .mobile-cockpit.fd-layout .fd-command-track i {
+  background: #34d399;
+}
+
+/* Left throttle lever column */
+html .mobile-cockpit.fd-layout .fd-throttle-value {
+  background: #07090c;
+  border-color: #222731;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-throttle-value .fd-throttle-readout-row > span {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .fd-throttle-value .fd-throttle-readout-row > strong {
+  color: #ffffff;
+}
+html .mobile-cockpit.fd-layout .fd-throttle-value .fd-throttle-readout-row:last-child > strong {
+  color: #34d399;
+}
+html .mobile-cockpit.fd-layout .fd-scale-label {
+  color: #9aa3b2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-scale-tick {
+  background: #474f5e;
+}
+html .mobile-cockpit.fd-layout .fd-scale-major .fd-scale-tick {
+  background: #9aa3b2;
+}
+html .mobile-cockpit.fd-layout .fd-scale-idle .fd-scale-tick {
+  background: #fbbf24;
+}
+html .mobile-cockpit.fd-layout .fd-scale-reverse .fd-scale-tick,
+html .mobile-cockpit.fd-layout .fd-scale-max-reverse .fd-scale-tick {
+  background: #f87171;
+}
+html .mobile-cockpit.fd-layout .fd-scale-reverse-idle .fd-scale-tick {
+  background: #f59e0b;
+}
+html .mobile-cockpit.fd-layout .fd-scale-reverse .fd-scale-label {
+  color: #fca5a5;
+}
+html .mobile-cockpit.fd-layout .fd-lever-touch:focus-visible {
+  outline-color: #9aa3b2;
+}
+html .mobile-cockpit.fd-layout .fd-lever-channel {
+  border-color: #2c3340;
+  background: linear-gradient(90deg, #07090c 12%, #1d222c 50%, #07090c 86%);
+  box-shadow: inset 0 0 9px rgba(0, 0, 0, 0.85);
+}
+html .mobile-cockpit.fd-layout .fd-lever-reverse-region {
+  border-color: #7f2b36;
+  background: linear-gradient(180deg, rgba(42, 16, 20, 0.68), rgba(110, 26, 38, 0.65));
+}
+html .mobile-cockpit.fd-layout .fd-lever-detent {
+  border-top-color: #fbbf24;
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.45);
+}
+html .mobile-cockpit.fd-layout .fd-lever-stage-reverse-idle {
+  border-top-color: #f59e0b;
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.35);
+}
+html .mobile-cockpit.fd-layout .fd-lever-stage-max-reverse {
+  border-top-color: #f87171;
+  box-shadow: 0 0 5px rgba(248, 113, 113, 0.4);
+}
+html .mobile-cockpit.fd-layout .fd-lever-handle {
+  border-color: #cbd2df;
+  border-bottom-color: #4b5464;
+  background: linear-gradient(180deg, #d8dde6 0%, #8b94a5 18%, #2a303b 50%, #12151c 86%, #4a5262 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-lever-grip {
+  background: rgba(235, 240, 248, 0.6);
+  border-bottom-color: #444c5c;
+}
+html .mobile-cockpit.fd-layout .fd-lever-reversing .fd-lever-handle {
+  border-color: #fca5a5;
+  border-bottom-color: #991b1b;
+  background: linear-gradient(180deg, #fecaca 0%, #c25959 18%, #5c2228 52%, #240e12 90%);
+}
+html .mobile-cockpit.fd-layout .fd-throttle-hint {
+  color: #8e97a8;
+  border-top-color: #1d2129;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-throttle-hint-locked {
+  color: #fbbf24;
+}
+
+/* Right column: Rudder & Ground Turn */
+html .mobile-cockpit.fd-layout .fd-rudder-strip span {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-rudder-range {
+  accent-color: #d8dee9;
+}
+html .mobile-cockpit.fd-layout .fd-ground-turn-buttons .fd-ground-turn-button {
+  background: #12161e;
+  border-color: #2c3340;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-ground-turn-buttons .fd-ground-turn-button:active:not(:disabled) {
+  background: #1f2532;
+  border-color: #525d73;
+}
+
+/* Right column: Flaps */
+html .mobile-cockpit.fd-layout .fd-flaps-spacious .fd-flaps-spacious-header strong {
+  color: #cbd2df;
+}
+html .mobile-cockpit.fd-layout .fd-flaps-spacious .fd-flaps-spacious-header span {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .fd-flap-current {
+  color: #ffffff;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-flap-rail::before {
+  background: linear-gradient(90deg, #151921, #2a303c);
+}
+html .mobile-cockpit.fd-layout .fd-flap-detent {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-flap-detent .fd-flap-mark {
+  background: #525a69;
+}
+html .mobile-cockpit.fd-layout .fd-flap-detent.is-selected {
+  color: #ffffff;
+}
+html .mobile-cockpit.fd-layout .fd-flap-detent.is-selected .fd-flap-mark {
+  background: #34d399;
+}
+html .mobile-cockpit.fd-layout .fd-flap-handle {
+  background: linear-gradient(#e8ecf2, #9aa3b2);
+  border-color: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+}
+html .mobile-cockpit.fd-layout .fd-no-detents {
+  color: #6e7788;
+}
+html .mobile-cockpit.fd-layout .fd-flap-arrows button {
+  background: #12161e;
+  border-color: #2c3340;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-flap-arrows button:active:not(:disabled) {
+  background: #1f2532;
+  border-color: #525d73;
+}
+html .mobile-cockpit.fd-layout .fd-flap-arrows small {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .fd-flap-foot,
+html .mobile-cockpit.fd-layout .fd-flaps-spacious .fd-flaps-spacious-foot {
+  background: #0d1016;
+  border: 1px solid #1e232d;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-flap-foot small,
+html .mobile-cockpit.fd-layout .fd-flaps-spacious .fd-flaps-spacious-foot small {
+  color: #8e97a8;
+}
+
+/* Right column: Speedbrake, Brakes, Gear, Pitch Trim */
+html .mobile-cockpit.fd-layout .fd-secondary-stack > .fd-speedbrake-button {
+  background: #0a0c10;
+  border-color: #222731;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-speedbrake-button .fd-speedbrake-heading {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .fd-speedbrake-button strong {
+  color: #ffffff;
+}
+html .mobile-cockpit.fd-layout .fd-speedbrake-button strong.fd-speedbrake-active {
+  color: #fbbf24;
+}
+html .mobile-cockpit.fd-layout .fd-speedbrake-button:active:not(:disabled) {
+  background: #171b23;
+  border-color: #3a4254;
+}
+html .mobile-cockpit.fd-layout .fd-speedbrake-button:focus-visible {
+  outline-color: #9aa3b2;
+}
+
+html .mobile-cockpit.fd-layout .fd-brake-pad {
+  background: #1e1013;
+  border-color: #5e272f;
+  color: #fee2e2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-brake-pad small {
+  color: #fca5a5;
+}
+html .mobile-cockpit.fd-layout .fd-brake-pad.fd-regular {
+  background: #42240f;
+  border-color: #b45309;
+}
+html .mobile-cockpit.fd-layout .fd-brake-pad.fd-max {
+  background: #7f1d1d;
+  border-color: #f87171;
+}
+
+html .mobile-cockpit.fd-layout .fd-gear-panel {
+  background: #0a0c10;
+  border-color: #282f3c;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='down'] {
+  border-color: #235741;
+}
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='up'],
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='selected-up'] {
+  background: #160c0f;
+  border-color: #7f2b36;
+}
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='unsafe'] {
+  background: #1e0d11;
+  border-color: #dc2626;
+}
+html .mobile-cockpit.fd-layout .fd-gear-top strong {
+  color: #9aa3b2;
+}
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='down'] .fd-gear-top strong {
+  color: #34d399;
+}
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='up'] .fd-gear-top strong,
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='selected-up'] .fd-gear-top strong,
+html .mobile-cockpit.fd-layout .fd-gear-panel[data-state='unsafe'] .fd-gear-top strong {
+  color: #f87171;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg {
+  background: #07090c;
+  border-color: #232833;
+  color: #525a69;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg-name {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg svg circle {
+  fill: #07090c;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg[data-lamp='green'] {
+  color: #34d399;
+  border-color: #235741;
+  background: #0b1f17;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg[data-lamp='red'] {
+  color: #f87171;
+  border-color: #7f2b36;
+  background: #220d11;
+}
+html .mobile-cockpit.fd-layout .fd-gear-leg[data-lamp='unknown'] {
+  color: #525a69;
+  border-color: #262c38;
+}
+html .mobile-cockpit.fd-layout .fd-gear-bottom {
+  color: #8e97a8;
+}
+
+html .mobile-cockpit.fd-layout .fd-trim-controls button {
+  background: #12161e;
+  border-color: #2c3340;
+  color: #e8ecf2;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .fd-trim-indicator {
+  background: #1a1f28;
+}
+html .mobile-cockpit.fd-layout .fd-trim-center {
+  background: #6b7485;
+}
+html .mobile-cockpit.fd-layout .fd-trim-pointer {
+  background: #ffffff;
+}
+html .mobile-cockpit.fd-layout .fd-trim-indicator span {
+  color: #e2e7f0;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Pairing & Settings drawer */
+html .mobile-cockpit.fd-layout .mobile-settings-backdrop {
+  background: rgba(5, 6, 8, 0.82);
+}
+html .mobile-cockpit.fd-layout .mobile-settings-panel {
+  background: #0b0d12;
+  border-left-color: #222731;
+  color: #f1f5f9;
+}
+html .mobile-cockpit.fd-layout .mobile-settings-header small {
+  color: #8e97a8;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .icon-button {
+  background: #141820;
+  border-color: #2c3340;
+  color: #e8ecf2;
+}
+html .mobile-cockpit.fd-layout .settings-code {
+  color: #cbd2df;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .settings-code input {
+  background: #07090c;
+  border-color: #2c3340;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+html .mobile-cockpit.fd-layout .settings-code input:focus {
+  outline: none;
+  border-color: #525d73;
+}
+html .mobile-cockpit.fd-layout .settings-note {
+  color: #8e97a8;
+}
+html .mobile-cockpit.fd-layout .mobile-arm-button.pairing-close {
+  background: #161b24;
+  border-color: #3a4254;
+  color: #ffffff;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Portrait orientation guard overlay */
+html .mobile-cockpit.fd-layout .mobile-orientation-notice {
+  background: rgba(5, 6, 8, 0.96);
+  color: #e2e7f0;
+}

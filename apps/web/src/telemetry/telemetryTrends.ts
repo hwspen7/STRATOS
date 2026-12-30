@@ -1,36 +1,34 @@
 import type { HistoryPoint } from '../hooks/useTelemetryHistory';
 
 export type TrendChannel = Exclude<keyof HistoryPoint, 'at' | 'latitude' | 'longitude'>;
-export type TrendGroup = 'path' | 'dynamics' | 'propulsion' | 'controls' | 'advisory';
+export type TrendGroup = 'path' | 'dynamics' | 'propulsion' | 'controls';
 export interface Trace { key: TrendChannel; label: string; color: string }
-export interface TrendLane { id: string; title: string; unit: string; traces: Trace[]; percent?: boolean }
-const cyan = '#61cbe8', gold = '#efba72', green = '#61d9aa', purple = '#b3a6f7', red = '#f17e8a';
+export interface TrendLane { id: string; title: string; unit: string; traces: Trace[]; percent?: boolean; scale?: number }
+const cyan = '#38bdf8', gold = '#fbbf24', green = '#34d399', purple = '#c084fc', red = '#f87171';
 const trace = (key: TrendChannel, label: string, color: string): Trace => ({ key, label, color });
 export const trendGroups: Record<TrendGroup, { label: string; lanes: TrendLane[] }> = {
-  path: { label: 'Flight path', lanes: [
-    { id: 'airspeed', title: 'Airspeed', unit: 'kt', traces: [trace('ias', 'IAS', cyan), trace('tas', 'TAS', green), trace('gs', 'GS', gold)] },
-    { id: 'altitude', title: 'Altitude', unit: 'ft MSL', traces: [trace('altitude', 'Actual', cyan), trace('selectedAltitude', 'Selected', gold)] },
-    { id: 'height', title: 'Height above ground', unit: 'ft AGL', traces: [trace('agl', 'AGL', green)] },
-    { id: 'vertical', title: 'Vertical speed', unit: 'ft/min', traces: [trace('verticalSpeed', 'V/S', cyan)] },
+  path: { label: 'TRAJECTORY', lanes: [
+    { id: 'airspeed', title: 'AIRSPEED', unit: 'KT', traces: [trace('ias', 'IAS', cyan), trace('tas', 'TAS', green), trace('gs', 'GS', gold)] },
+    { id: 'altitude', title: 'ALTITUDE', unit: 'FT MSL', traces: [trace('altitude', 'ALT', cyan), trace('selectedAltitude', 'MCP SEL', gold)] },
+    { id: 'height', title: 'RADIO ALT', unit: 'FT AGL', traces: [trace('agl', 'RA', green)] },
+    { id: 'vertical', title: 'VERT SPEED', unit: 'FPM', traces: [trace('verticalSpeed', 'V/S', cyan)] },
   ] },
-  dynamics: { label: 'Flight dynamics', lanes: [
-    { id: 'attitude', title: 'Attitude', unit: 'deg', traces: [trace('roll', 'Bank', cyan), trace('pitch', 'Pitch', gold)] },
-    { id: 'aero', title: 'Aerodynamic angles', unit: 'deg', traces: [trace('alpha', 'AoA', cyan), trace('beta', 'Sideslip', gold)] },
-    { id: 'rates', title: 'Angular rates', unit: 'deg/s', traces: [trace('rollRate', 'P', cyan), trace('pitchRate', 'Q', gold), trace('yawRate', 'R', purple)] },
-    { id: 'load', title: 'Normal load factor', unit: 'g', traces: [trace('gload', 'Load', green)] },
+  dynamics: { label: 'AERO · DYN', lanes: [
+    { id: 'attitude', title: 'ATTITUDE', unit: 'DEG', traces: [trace('roll', 'BANK', cyan), trace('pitch', 'PITCH', gold)] },
+    { id: 'aero', title: 'AERO ANGLES', unit: 'DEG', traces: [trace('alpha', 'AOA', cyan), trace('beta', 'SLIP', gold)] },
+    { id: 'rates', title: 'BODY RATES', unit: 'DEG/S', traces: [trace('rollRate', 'P ROLL', cyan), trace('pitchRate', 'Q PITCH', gold), trace('yawRate', 'R YAW', purple)] },
+    { id: 'load', title: 'LOAD FACTOR', unit: 'G', traces: [trace('gload', 'NZ', green)] },
   ] },
-  propulsion: { label: 'Propulsion', lanes: [
-    { id: 'spool', title: 'Engine spool', unit: '% RPM', traces: [trace('n1L', 'N1 · 1', cyan), trace('n1R', 'N1 · 2', gold), trace('n2L', 'N2 · 1', green), trace('n2R', 'N2 · 2', purple)] },
-    { id: 'egt', title: 'Exhaust gas temperature', unit: '°C', traces: [trace('egtL', 'Engine 1', cyan), trace('egtR', 'Engine 2', gold)] },
-    { id: 'flow', title: 'Fuel flow', unit: 'kg/s', traces: [trace('fuelFlowL', 'Engine 1', cyan), trace('fuelFlowR', 'Engine 2', gold)] },
+  propulsion: { label: 'PROPULSION', lanes: [
+    { id: 'spool', title: 'SPOOL', unit: '%', traces: [trace('n1L', 'N1-1', cyan), trace('n1R', 'N1-2', gold), trace('n2L', 'N2-1', green), trace('n2R', 'N2-2', purple)] },
+    { id: 'egt', title: 'EGT', unit: '°C', traces: [trace('egtL', 'ENG 1', cyan), trace('egtR', 'ENG 2', gold)] },
+    { id: 'flow', title: 'FUEL FLOW', unit: 'KG/H', scale: 3600, traces: [trace('fuelFlowL', 'ENG 1', cyan), trace('fuelFlowR', 'ENG 2', gold)] },
   ] },
-  controls: { label: 'Control & configuration', lanes: [
-    { id: 'tracking', title: 'Command vs response', unit: '%', percent: true, traces: [trace('inputRoll', 'Roll cmd', cyan), trace('actualRoll', 'Roll actual', green), trace('inputPitch', 'Pitch cmd', gold), trace('actualPitch', 'Pitch actual', purple)] },
-    { id: 'actuators', title: 'Actuator configuration', unit: '%', percent: true, traces: [trace('flapSelected', 'Flap lever', cyan), trace('flapActual', 'Flap surface', green), trace('spoiler', 'Speedbrake', red), trace('throttle', 'Throttle', gold)] },
-    { id: 'gear', title: 'Gear deployment', unit: '%', percent: true, traces: [trace('gear0', 'Leg 1', cyan), trace('gear1', 'Leg 2', gold), trace('gear2', 'Leg 3', green)] },
-  ] },
-  advisory: { label: 'Advisories', lanes: [
-    { id: 'risk', title: 'Native advisory index', unit: '/100', traces: [trace('risk', 'Risk', gold)] },
+  controls: { label: 'FCS · CFG', lanes: [
+    { id: 'tracking', title: 'FCS TRACKING', unit: '%', percent: true, traces: [trace('inputRoll', 'ROLL CMD', cyan), trace('actualRoll', 'ROLL ACT', green), trace('inputPitch', 'PITCH CMD', gold), trace('actualPitch', 'PITCH ACT', purple)] },
+    { id: 'actuators', title: 'SURFACES · TLA', unit: '%', percent: true, traces: [trace('flapSelected', 'FLAP CMD', cyan), trace('flapActual', 'FLAP POS', green), trace('spoiler', 'SPDBRK', red), trace('throttle', 'TLA', gold)] },
+    { id: 'gear', title: 'LDG GEAR', unit: '%', percent: true, traces: [trace('gear0', 'NOSE', cyan), trace('gear1', 'LEFT', gold), trace('gear2', 'RIGHT', green)] },
+    { id: 'risk', title: 'FOQA RISK', unit: 'IDX', traces: [trace('risk', 'RISK', gold)] },
   ] },
 };
 export const isFiniteValue = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);

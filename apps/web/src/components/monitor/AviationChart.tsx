@@ -118,12 +118,16 @@ export function AviationChart({t,history,live,routeTrack,initialMode='vfr'}:Prop
             <text x={aircraftScreen.x+5} y={aircraftScreen.y-r-4}>{(grid.metresPerPixel*r/1852).toPrecision(2)} NM</text>
           </g>)}
         </g>}
-        <path d={track} fill="none" stroke="#081722" strokeWidth="5" strokeLinejoin="round" opacity=".85"/>
-        <path d={track} fill="none" stroke="#11c2e8" strokeWidth="2.6" strokeLinejoin="round"/>
+        <path d={track} fill="none" stroke="#050608" strokeWidth="4.8" strokeLinejoin="round" strokeLinecap="round" opacity=".85"/>
+        <path d={track} fill="none" stroke="#34d399" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round"/>
         {aircraftScreen&&<g transform={`translate(${aircraftScreen.x} ${aircraftScreen.y}) rotate(${valid(t.headingDegrees)?t.headingDegrees:0})`}>
-          <circle r="18" fill="#032333" fillOpacity=".88" stroke="#61ecdd" strokeWidth="1"/>
-          <path d="M0 -13 L3 -3 L13 4 L13 7 L2 4 L2 12 L5 14 L5 16 L0 14 L-5 16 L-5 14 L-2 12 L-2 4 L-13 7 L-13 4 L-3 -3 Z" fill="#c4ffeb"/>
-          <path d="M0 -30V-19" stroke="#55e2ca" strokeWidth="2"/>
+          <path d="M0 -18V-31" stroke="#050608" strokeWidth="3.6" strokeLinecap="round" opacity=".85"/>
+          <path d="M0 -18V-31" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round"/>
+          <path d="M0 -15.5L-13.5 11.5L-1.4 5.6L-4.6 14.8L0 11.6L4.6 14.8L1.4 5.6L13.5 11.5Z" fill="#050608" stroke="#050608" strokeWidth="3.2" strokeLinejoin="round" opacity=".9"/>
+          <path d="M-0.7 -15L-13 11L-1.5 5.4Z" fill="#ffffff"/>
+          <path d="M0.7 -15L13 11L1.5 5.4Z" fill="#94a3b8"/>
+          <path d="M0 5.4L-4.2 14.2L0 11.2L4.2 14.2Z" fill="#e2e8f0"/>
+          <circle cx="0" cy="-2.2" r="1.7" fill="#34d399"/>
         </g>}
       </svg>}
       <div className="xav-controls">
@@ -131,12 +135,12 @@ export function AviationChart({t,history,live,routeTrack,initialMode='vfr'}:Prop
         <button type="button" title="Zoom out" onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>e.stopPropagation()} onClick={()=>adjustZoom(-1)}>−</button>
         <button type="button" title="Follow aircraft" aria-pressed={follow} className={follow?'selected':''} onPointerDown={(e:PointerEvent<HTMLButtonElement>)=>e.stopPropagation()} onClick={()=>{if(aircraft){setFollow(true);setCenter(aircraft);}}}>⌖</button>
       </div>
-      {!canDraw && <div className="xav-empty">AWAITING VALID AIRCRAFT COORDINATES</div>}
+      {!canDraw && <div className="xav-empty">NO POS DATA</div>}
       {mode!=='street'&&aircraft&&!coverage&&<div className="xav-notice">FAA: US coverage</div>}
       {failed&&<div className="xav-notice xav-network">Chart coverage incomplete · Coordinate grid enabled</div>}
       <div className="xav-attribution">{chart.attribution} · NOT FOR NAVIGATION</div>
       {canDraw&&<div className="xav-zoom-label">Z{z} · {follow?'FOLLOW':'FREE PAN'}</div>}
     </div>
-    <div className="xav-readout"><span>LAT {fmt(aircraft?.latitude,5)}°</span><span>LON {fmt(aircraft?.longitude,5)}°</span><span>TRK {fmt(live?(routeTrack??observedTrack):null,1)}°</span><span>FPA {fmt(live?t.flightPathDegrees:null,1)}°</span><span>{trace.length} PTS</span></div>
+    <div className="xav-readout"><span>LAT {fmt(aircraft?.latitude,5)}°</span><span>LON {fmt(aircraft?.longitude,5)}°</span><span>TRK {fmt(live?(routeTrack??observedTrack):null,1)}°</span><span>{trace.length} PTS</span></div>
   </div>;
 }

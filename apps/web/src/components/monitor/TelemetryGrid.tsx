@@ -1,91 +1,196 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Copy, Search } from 'lucide-react';
 import type { FlightTelemetry } from '@xplane/shared';
 import { displayValue } from '../../telemetry/format';
 
-// The -? modifier removes optionality from the mapped result, preventing
-// optional telemetry fields from introducing undefined into the key union.
 type NumericKey = Exclude<{
-  [Key in keyof FlightTelemetry]-?: FlightTelemetry[Key] extends number | null ? Key : never
+  [Key in keyof FlightTelemetry]-?: FlightTelemetry[Key] extends number | null | undefined ? Key : never
 }[keyof FlightTelemetry], 'receivedAt'>;
+
 interface Cell { key: NumericKey; name: string; unit: string; decimals?: number; ratio?: boolean; }
-interface Group { heading: string; detail: string; entries: Cell[]; }
+interface Group { id: string; label: string; entries: Cell[]; }
 
 const GROUPS: Group[] = [
-  { heading: 'Navigation & position', detail: 'SIMULATOR COORDINATES', entries: [
-    { key:'headingDegrees',name:'True heading',unit:'DEG', decimals:1 },
-    { key:'magneticHeadingDegrees',name:'Magnetic heading',unit:'DEG',decimals:1 },
-    { key:'latitudeDegrees',name:'Latitude',unit:'DEG',decimals:5 },
-    { key:'longitudeDegrees',name:'Longitude',unit:'DEG',decimals:5 },
-    { key:'flightPathDegrees',name:'Flight path angle',unit:'DEG',decimals:1 },
-  ] },
-  { heading:'Flight dynamics', detail:'BODY & VELOCITY FRAME', entries: [
-    { key:'angleOfAttackDegrees',name:'Angle of attack',unit:'DEG',decimals:2 },
-    { key:'sideslipDegrees',name:'Sideslip',unit:'DEG',decimals:2 },
-    { key:'rollRateDegreesPerSecond',name:'Roll rate',unit:'DEG/S',decimals:2 },
-    { key:'pitchRateDegreesPerSecond',name:'Pitch rate',unit:'DEG/S',decimals:2 },
-    { key:'yawRateDegreesPerSecond',name:'Yaw rate',unit:'DEG/S',decimals:2 },
-  ] },
-  { heading:'Air data', detail:'AIRCRAFT PERFORMANCE', entries:[
-    { key:'trueAirspeedKnots',name:'True airspeed',unit:'KT',decimals:1 },
-    { key:'machNumber',name:'Mach number',unit:'M',decimals:3 },
-    { key:'speedVsoKnots',name:'Vso landing stall reference',unit:'KT',decimals:0 },
-    { key:'speedVsKnots',name:'Vs clean stall reference',unit:'KT',decimals:0 },
-    { key:'speedVfeKnots',name:'Vfe flap extension limit',unit:'KT',decimals:0 },
-    { key:'speedVnoKnots',name:'Vno normal operating limit',unit:'KT',decimals:0 },
-    { key:'speedVneKnots',name:'Vne redline reference',unit:'KT',decimals:0 },
-    { key:'selectedAltitudeFeet',name:'Selected altitude',unit:'FT',decimals:0 },
-    { key:'aglFeet',name:'Height above ground',unit:'FT',decimals:0 },
-    { key:'verticalSpeedFpm',name:'Vertical velocity',unit:'FPM',decimals:0 },
-  ] },
-  { heading:'Aircraft loading and atmosphere', detail:'WEIGHT / WEATHER / LOAD', entries:[
-    { key:'normalLoadG',name:'Normal load factor',unit:'G',decimals:2 },
-    { key:'outsideAirTempC',name:'Outside air temperature',unit:'°C',decimals:1 },
-    { key:'grossWeightKg',name:'Current aircraft mass',unit:'KG',decimals:0 },
-    { key:'fuelWeightKg',name:'Total fuel mass',unit:'KG',decimals:0 },
-  ] },
-  { heading:'Powerplant', detail:'ENGINE 1 / 2 CHANNELS', entries:[
-    {key:'n1LeftPercent',name:'Engine 1 N1',unit:'%',decimals:1},
-    {key:'n1RightPercent',name:'Engine 2 N1',unit:'%',decimals:1},
-    {key:'n2LeftPercent',name:'Engine 1 N2',unit:'%',decimals:1},
-    {key:'n2RightPercent',name:'Engine 2 N2',unit:'%',decimals:1},
-    {key:'egtLeftC',name:'Engine 1 EGT',unit:'°C',decimals:1},
-    {key:'egtRightC',name:'Engine 2 EGT',unit:'°C',decimals:1},
-    {key:'fuelFlowLeftKgS',name:'Engine 1 fuel flow',unit:'KG/S',decimals:3},
-    {key:'fuelFlowRightKgS',name:'Engine 2 fuel flow',unit:'KG/S',decimals:3},
-    {key:'oilPressureLeftPsi',name:'Engine 1 oil pressure',unit:'PSI',decimals:1},
-    {key:'oilPressureRightPsi',name:'Engine 2 oil pressure',unit:'PSI',decimals:1},
-  ] },
-  { heading:'Flight controls', detail:'COCKPIT & ENGINE ACTUATORS', entries:[
-    { key:'throttleRatio',name:'Throttle levers',unit:'%',ratio:true },
-    { key:'flapRatio',name:'Flap position',unit:'%',ratio:true },
-    { key:'flapHandleRatio',name:'Flap handle',unit:'%',ratio:true },
-    { key:'flapDeployRatio',name:'Flap deployment',unit:'%',ratio:true },
-    { key:'flapDetentCount',name:'Configured flap detents',unit:'',decimals:0 },
-    { key:'speedbrakeRatio',name:'Speedbrakes',unit:'%',ratio:true },
-    { key:'elevatorTrimRatio',name:'Elevator trim',unit:'%',ratio:true },
-    { key:'gearHandleDown',name:'Gear handle',unit:'',decimals:0 },
-    { key:'gearDeploy0Ratio',name:'Gear 1 extension',unit:'%',ratio:true },
-    { key:'gearDeploy1Ratio',name:'Gear 2 extension',unit:'%',ratio:true },
-    { key:'gearDeploy2Ratio',name:'Gear 3 extension',unit:'%',ratio:true },
-    { key:'autopilotServosOn',name:'Autopilot servos',unit:'',decimals:0 },
-  ] },
+  {
+    id: 'nav',
+    label: 'NAV',
+    entries: [
+      { key: 'headingDegrees', name: 'True heading', unit: 'DEG', decimals: 1 },
+      { key: 'magneticHeadingDegrees', name: 'Magnetic heading', unit: 'DEG', decimals: 1 },
+      { key: 'latitudeDegrees', name: 'Latitude', unit: 'DEG', decimals: 5 },
+      { key: 'longitudeDegrees', name: 'Longitude', unit: 'DEG', decimals: 5 },
+      { key: 'flightPathDegrees', name: 'Flight path angle', unit: 'DEG', decimals: 1 },
+      { key: 'groundSpeedKnots', name: 'Ground speed', unit: 'KT', decimals: 1 },
+    ],
+  },
+  {
+    id: 'dyn',
+    label: 'DYNAMICS',
+    entries: [
+      { key: 'angleOfAttackDegrees', name: 'Angle of attack', unit: 'DEG', decimals: 2 },
+      { key: 'sideslipDegrees', name: 'Sideslip', unit: 'DEG', decimals: 2 },
+      { key: 'rollRateDegreesPerSecond', name: 'Roll rate', unit: 'DEG/S', decimals: 2 },
+      { key: 'pitchRateDegreesPerSecond', name: 'Pitch rate', unit: 'DEG/S', decimals: 2 },
+      { key: 'yawRateDegreesPerSecond', name: 'Yaw rate', unit: 'DEG/S', decimals: 2 },
+      { key: 'normalLoadG', name: 'Normal load factor', unit: 'G', decimals: 2 },
+    ],
+  },
+  {
+    id: 'air',
+    label: 'AIR DATA',
+    entries: [
+      { key: 'indicatedAirspeedKnots', name: 'Indicated airspeed', unit: 'KT', decimals: 1 },
+      { key: 'trueAirspeedKnots', name: 'True airspeed', unit: 'KT', decimals: 1 },
+      { key: 'machNumber', name: 'Mach number', unit: 'M', decimals: 3 },
+      { key: 'altitudeFeet', name: 'Pressure altitude', unit: 'FT', decimals: 0 },
+      { key: 'aglFeet', name: 'Height above ground', unit: 'FT', decimals: 0 },
+      { key: 'verticalSpeedFpm', name: 'Vertical speed', unit: 'FPM', decimals: 0 },
+      { key: 'outsideAirTempC', name: 'Outside air temp', unit: '°C', decimals: 1 },
+      { key: 'speedVsoKnots', name: 'Vso stall (landing)', unit: 'KT', decimals: 0 },
+      { key: 'speedVsKnots', name: 'Vs stall (clean)', unit: 'KT', decimals: 0 },
+      { key: 'speedVfeKnots', name: 'Vfe flap limit', unit: 'KT', decimals: 0 },
+      { key: 'speedVnoKnots', name: 'Vno normal limit', unit: 'KT', decimals: 0 },
+      { key: 'speedVneKnots', name: 'Vne never exceed', unit: 'KT', decimals: 0 },
+    ],
+  },
+  {
+    id: 'adiru',
+    label: 'ADIRU',
+    entries: [
+      { key: 'pilotIasKt', name: 'Pilot IAS', unit: 'KT', decimals: 1 },
+      { key: 'copilotIasKt', name: 'Copilot IAS', unit: 'KT', decimals: 1 },
+      { key: 'standbyIasKt', name: 'Standby IAS', unit: 'KT', decimals: 1 },
+      { key: 'pilotAltitudeFt', name: 'Pilot altitude', unit: 'FT', decimals: 0 },
+      { key: 'copilotAltitudeFt', name: 'Copilot altitude', unit: 'FT', decimals: 0 },
+      { key: 'standbyAltitudeFt', name: 'Standby altitude', unit: 'FT', decimals: 0 },
+      { key: 'pilotBaroInHg', name: 'Pilot baro', unit: 'INHG', decimals: 2 },
+      { key: 'copilotBaroInHg', name: 'Copilot baro', unit: 'INHG', decimals: 2 },
+      { key: 'standbyBaroInHg', name: 'Standby baro', unit: 'INHG', decimals: 2 },
+    ],
+  },
+  {
+    id: 'wb',
+    label: 'LOAD · CTL',
+    entries: [
+      { key: 'grossWeightKg', name: 'Gross mass', unit: 'KG', decimals: 0 },
+      { key: 'fuelWeightKg', name: 'Fuel mass', unit: 'KG', decimals: 0 },
+      { key: 'cgPercentMac', name: 'Center of gravity', unit: '%MAC', decimals: 1 },
+      { key: 'throttleRatio', name: 'Throttle lever', unit: '%', ratio: true },
+      { key: 'flapHandleRatio', name: 'Flap handle', unit: '%', ratio: true },
+      { key: 'flapDeployRatio', name: 'Flap deploy', unit: '%', ratio: true },
+      { key: 'flapDetentCount', name: 'Flap detents', unit: '', decimals: 0 },
+      { key: 'speedbrakeRatio', name: 'Speedbrake', unit: '%', ratio: true },
+      { key: 'elevatorTrimRatio', name: 'Elevator trim', unit: '%', ratio: true },
+    ],
+  },
 ];
+
+const ALL_ENTRIES = GROUPS.flatMap((g) => g.entries);
 
 function cellValue(cell: Cell, telemetry: FlightTelemetry, live: boolean) {
   const value = telemetry[cell.key];
-  if (!live || typeof value !== 'number' || !Number.isFinite(value)) return '---';
-  if (cell.key === 'gearHandleDown') return value > .5 ? 'DOWN' : 'UP';
-  if (cell.key === 'autopilotServosOn') return value > .5 ? 'ENGAGED' : 'OFF';
+  if (!live || typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return displayValue(cell.ratio ? value * 100 : value, cell.decimals ?? 0);
 }
 
 export function TelemetryGrid({ telemetry, live }: { telemetry: FlightTelemetry; live: boolean }) {
-  const [group,setGroup]=useState(0);
-  const [query,setQuery]=useState('');
-  const items=query.trim()?GROUPS.flatMap(g=>g.entries).filter(c=>`${c.name} ${c.key} ${c.unit}`.toLowerCase().includes(query.trim().toLowerCase())):GROUPS[group].entries;
-  return <section className="monitor-card telemetry-grid-card xmc-parameter-panel">
-    <div className="xmc-parameter-toolbar"><div className="xmc-segment" role="group" aria-label="Parameter group">{GROUPS.map((g,i)=><button key={g.heading} aria-pressed={!query&&group===i} onClick={()=>{setGroup(i);setQuery('');}}>{g.heading}</button>)}</div><input aria-label="Search parameters" placeholder="Search parameters" value={query} onChange={e=>setQuery(e.target.value)}/></div>
-    <div className="xmc-local-scroll"><table className="xmc-parameters"><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th></tr></thead><tbody>{items.map(cell=><tr key={cell.key}><td>{cell.name}</td><td>{cellValue(cell,telemetry,live)}</td><td>{cell.unit}</td></tr>)}</tbody></table>{!items.length&&<p>No matching parameters</p>}</div>
-    <small className="data-footnote">Unavailable or stale data is shown as dashes.</small>
-  </section>;
+  const [group, setGroup] = useState<string>('all');
+  const [query, setQuery] = useState('');
+  const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => () => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+  }, []);
+
+  const items = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const base = group === 'all' || q ? ALL_ENTRIES : (GROUPS.find((g) => g.id === group)?.entries ?? ALL_ENTRIES);
+    if (!q) return base;
+    return base.filter((c) => `${c.name} ${c.key} ${c.unit}`.toLowerCase().includes(q));
+  }, [group, query]);
+
+  const copySnapshot = async () => {
+    const payload = JSON.stringify(telemetry, null, 2);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload);
+      } else {
+        const el = document.createElement('textarea');
+        el.value = payload;
+        el.style.position = 'fixed';
+        el.style.opacity = '0';
+        document.body.appendChild(el);
+        el.select();
+        document.execCommand('copy');
+        document.body.removeChild(el);
+      }
+      setCopied(true);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <article className="xmc-syn-card xmc-raw-col">
+      <div className="xmc-syn-head">
+        <h3>RAW CHANNELS</h3>
+        <div className="xmc-raw-head-right">
+          <small>{items.length === ALL_ENTRIES.length ? `${ALL_ENTRIES.length} CH` : `${items.length} / ${ALL_ENTRIES.length} CH`}</small>
+          <button
+            type="button"
+            className={`xmc-raw-copy${copied ? ' is-copied' : ''}`}
+            onClick={() => { void copySnapshot(); }}
+            title="Copy current FlightTelemetry JSON frame to clipboard"
+          >
+            {copied ? <Check size={11} /> : <Copy size={11} />}
+            <span>{copied ? 'COPIED' : 'COPY JSON'}</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="xmc-raw-tools">
+        <label className="xmc-raw-search">
+          <Search size={12} />
+          <input
+            aria-label="Search parameters"
+            placeholder="Search channel or dataref key…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <div className="xmc-raw-groups" role="group" aria-label="Parameter group">
+          <button type="button" aria-pressed={!query && group === 'all'} onClick={() => { setGroup('all'); setQuery(''); }}>
+            ALL
+          </button>
+          {GROUPS.map((g) => (
+            <button key={g.id} type="button" aria-pressed={!query && group === g.id} onClick={() => { setGroup(g.id); setQuery(''); }}>
+              {g.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="xmc-raw-scroll">
+        <table className="xmc-raw-table">
+          <thead>
+            <tr><th>CHANNEL</th><th>KEY</th><th>VALUE</th><th>UNIT</th></tr>
+          </thead>
+          <tbody>
+            {items.map((cell) => (
+              <tr key={cell.key}>
+                <td>{cell.name}</td>
+                <td className="xmc-raw-key">{cell.key}</td>
+                <td className="xmc-raw-val">{cellValue(cell, telemetry, live)}</td>
+                <td className="xmc-raw-unit">{cell.unit || '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!items.length && <div className="xmc-fdr-empty">No matching channels.</div>}
+      </div>
+    </article>
+  );
 }

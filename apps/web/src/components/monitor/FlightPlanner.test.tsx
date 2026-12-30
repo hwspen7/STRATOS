@@ -15,7 +15,8 @@ it('validates the departure, arrival, alternate and altitude before generating',
 });
 it('omits hidden constraints and never demotes a selected navigation mode',()=>{
  const d={...tokyo,procedures:{...tokyo.procedures,sid:'TEST',enroute:' FIX V1 DEST '}};
- expect(missionRequest(d)).toMatchObject({navigationMode:'procedure',procedures:{sid:'TEST',enroute:'FIX V1 DEST'},cruiseAltitudeFt:20000});
+ expect(missionRequest(d)).toMatchObject({navigationMode:'auto',procedures:{sid:'TEST',enroute:'FIX V1 DEST'},cruiseAltitudeFt:20000});
+ expect(missionRequest({...d,navigationMode:'procedure'})).toMatchObject({navigationMode:'procedure',procedures:{sid:'TEST',enroute:'FIX V1 DEST'},cruiseAltitudeFt:20000});
  expect(missionRequest({...d,navigationMode:'airway'})).not.toHaveProperty('procedures');
  const geometry=missionRequest({...d,navigationMode:'geometry',terrain:true});
  expect(geometry).not.toHaveProperty('procedures');
@@ -29,6 +30,7 @@ it('rejects stale, downgraded and unscreened previews',()=>{
  for(const patch of [{departureRunway:'34L'},{destination:'RJAA'},{terrain:true},{cruiseAltitude:'19000'}])
    expect(matchesPlan({...tokyo,...patch},result)).toBe(false);
  expect(matchesPlan({...tokyo,navigationMode:'airway'},result)).toBe(false);
+ expect(matchesPlan(tokyo,{...result,plan:{...result.plan,navigation:undefined}} as unknown as FlightLeg)).toBe(true);
  expect(matchesPlan(tokyo,{...result,plannedMission:false})).toBe(false);
 });
 it('separates the planner from the archive and shows no replay actions for a draft',()=>{

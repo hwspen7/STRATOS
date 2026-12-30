@@ -15,6 +15,7 @@ import './styles/mobile-touch-guard.css';
 import './styles/workbench.css';
 import './styles/fixed-workbench.css';
 import './styles/unified-panels.css';
+import './styles/mobile-obsidian-theme.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,

@@ -1,17 +1,20 @@
 /* Desktop workspace skin. Never apply these presentation rules to the mobile
    cockpit or change instrument geometry, signal colors or control semantics. */
 .xmc-workbench {
-  --wb-canvas: #141518;
-  --wb-rail: #101114;
-  --wb-panel: #1b1d21;
-  --wb-raised: #22252a;
-  --wb-inset: #16181c;
-  --wb-line: #30333a;
-  --wb-text: #edf0f3;
-  --wb-muted: #9aa2ae;
-  --wb-dim: #777e89;
-  --wb-accent: #61d7cf;
-  --wb-selected: #243334;
+  --wb-canvas: #090a0c;
+  --wb-rail: #0c0d10;
+  --wb-panel: #111317;
+  --wb-raised: #191c22;
+  --wb-inset: #0b0d10;
+  --wb-line: #2b303a;
+  --wb-text: #ffffff;
+  --wb-muted: #a1a8b6;
+  --wb-dim: #7b8392;
+  --wb-accent: #ffffff;
+  --wb-selected: #20252f;
+  --wb-selected-border: #485163;
+  --wb-sans: "IBM Plex Sans", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --wb-mono: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
   --wb-radius: 7px;
   display: grid;
   grid-template-columns: 184px minmax(0, 1fr);
@@ -19,7 +22,7 @@
   min-height: 100vh;
   background: var(--wb-canvas);
   color: var(--wb-text);
-  font-family: Inter, "Segoe UI", system-ui, sans-serif;
+  font-family: var(--wb-sans);
   font-size: 13px;
   color-scheme: dark;
 }
@@ -35,19 +38,42 @@
   overflow-y: auto; overflow-x: hidden;
   border-right: 1px solid var(--wb-line); background: var(--wb-rail);
 }
-.xmc-brand { display: flex; align-items: center; gap: 9px; padding: 11px 8px 23px; white-space: nowrap; }
-.xmc-brand svg { color: var(--wb-accent); flex: 0 0 auto; }
-.xmc-brand strong { font-size: 14px; font-weight: 650; letter-spacing: -.025em; }
-.xmc-nav { display: flex; flex-direction: column; gap: 3px; }
-.xmc-nav button, .xmc-mobile-link {
-  width: 100%; border: 1px solid transparent; background: transparent; color: var(--wb-muted);
-  display: flex; align-items: center; gap: 10px; padding: 10px 9px;
-  border-radius: 6px; text-align: left; font: 500 12px/1.25 Inter, "Segoe UI", system-ui, sans-serif;
-  cursor: pointer; min-height: 40px; white-space: nowrap;
+.xmc-brand {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 12px 6px 18px; margin-bottom: 10px;
+  border-bottom: 1px solid #1b2029; white-space: nowrap;
 }
-.xmc-nav button svg, .xmc-mobile-link svg { flex: 0 0 auto; }
-.xmc-nav button:hover, .xmc-mobile-link:hover { background: var(--wb-raised); color: var(--wb-text); }
-.xmc-nav button.active { color: var(--wb-accent); background: var(--wb-selected); border-color: #354647; font-weight: 630; }
+.xmc-brand-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 4px 12px rgba(52, 211, 153, 0.14));
+}
+.xmc-brand-mark svg { display: block; flex: 0 0 auto; }
+.xmc-brand strong {
+  font-family: 'JetBrains Mono', 'IBM Plex Sans', sans-serif;
+  font-size: 14px; font-weight: 700; letter-spacing: 0.28em; padding-left: 0.28em;
+  color: #f8fafc; line-height: 1;
+}
+.xmc-nav { display: flex; flex-direction: column; gap: 9px; }
+.xmc-nav button, .xmc-mobile-link {
+  width: 100%; border: 1px solid #222731; background: #0d1016; color: #b8c1d1;
+  display: flex; align-items: center; gap: 12px; padding: 12px 13px;
+  border-radius: 8px; text-align: left;
+  font: 600 13.5px/1.25 'IBM Plex Sans', Inter, "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.01em; cursor: pointer; min-height: 50px; white-space: nowrap;
+  position: relative; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.xmc-nav button svg, .xmc-mobile-link svg { flex: 0 0 auto; color: #8e97a8; transition: color 120ms ease; }
+.xmc-nav button:hover, .xmc-mobile-link:hover {
+  background: #141922; border-color: #363e4f; color: #ffffff;
+}
+.xmc-nav button:hover svg, .xmc-mobile-link:hover svg { color: #e2e7f0; }
+.xmc-nav button.active {
+  color: #ffffff; background: #181e28; border-color: #4b5568; font-weight: 650;
+  box-shadow: inset 3px 0 0 #34d399, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.xmc-nav button.active svg { color: #34d399; }
+.xmc-nav button:active, .xmc-mobile-link:active { transform: translateY(0.5px); }
 .xmc-nav-dot { display: block; width: 6px; height: 6px; background: var(--wb-accent); border-radius: 50%; flex: 0 0 auto; margin-left: auto; }
 .xmc-sidebar-end { margin-top: auto; padding-top: 18px; display: flex; flex-direction: column; gap: 7px; }
 .xmc-sim-note { color: var(--wb-dim); font-size: 10px; padding: 4px 9px; white-space: nowrap; }
@@ -92,11 +118,11 @@
 }
 .xmc-workbench .xpd-dashboard button:hover:not(:disabled), .xmc-workbench .xfr button:hover:not(:disabled),
 .xmc-workbench .xmc-controls button:hover:not(:disabled), .xmc-workbench .xmc-record-toolbar button:hover:not(:disabled),
-.xmc-workbench .xmc-density-button:hover { background: #30343a; border-color: #535860; }
+.xmc-workbench .xmc-density-button:hover { background: #21252d; border-color: #363c48; }
 .xmc-workbench .xpd-dashboard button.active, .xmc-workbench .xpd-dashboard button.selected,
 .xmc-workbench .xpd-dashboard button[aria-pressed="true"], .xmc-workbench .xfr button[aria-pressed="true"],
 .xmc-workbench .xmc-controls button.active {
-  color: var(--wb-accent); background: var(--wb-selected); border-color: #487470;
+  color: var(--wb-accent); background: var(--wb-selected); border-color: var(--wb-selected-border);
 }
 .xmc-workbench .xpd-dashboard button:disabled, .xmc-workbench .xfr button:disabled { cursor: not-allowed; opacity: .45; }
 .xmc-workbench input[type="range"], .xmc-workbench input[type="checkbox"] { accent-color: var(--wb-accent); }
@@ -176,7 +202,7 @@
 .xmc-workbench .xlf a { color: var(--wb-accent); }
 .xmc-workbench .xlf .xlf-tabs { background: var(--wb-inset); border: 1px solid var(--wb-line); border-radius: 6px; padding: 3px; }
 .xmc-workbench .xlf .xlf-tabs button { min-height: 30px; padding: 5px 12px; border: 1px solid transparent; background: transparent; }
-.xmc-workbench .xlf .xlf-tabs button[aria-pressed="true"] { background: var(--wb-selected); color: var(--wb-accent); border-color: #354647; }
+.xmc-workbench .xlf .xlf-tabs button[aria-pressed="true"] { background: var(--wb-selected); color: var(--wb-accent); border-color: var(--wb-selected-border); }
 .xmc-workbench .xlf button.xlf-row { color: var(--wb-text); background: none; border: 0; border-top: 1px solid var(--wb-line); border-radius: 0; text-align: right; }
 .xmc-workbench .xlf button.xlf-row[aria-pressed="true"] { color: var(--wb-accent); background: var(--wb-selected); box-shadow: inset 2px 0 var(--wb-accent); }
 .xmc-workbench .xlf .xlf-start { color: #121b1c; background: var(--wb-accent); border-color: var(--wb-accent); font-weight: 700; }

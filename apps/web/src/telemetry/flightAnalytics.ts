@@ -55,8 +55,8 @@ export function picture(status:ServerStatus, connected:boolean):OperationalPictu
  return {phase,condition:severity,quality,evidence};
 }
 
-export interface TimelinePoint {at:number; ias:number|null; alt:number|null; vs:number|null; bank:number|null; pitch:number|null; n1l:number|null; n1r:number|null; egtl:number|null; egtr:number|null; throttle:number|null; flap:number|null; risk:number|null; gear:number|null; ap:number|null; }
-export function toTimelinePoint(t:FlightTelemetry,at:number):TimelinePoint { return {at,ias:t.indicatedAirspeedKnots,alt:t.altitudeFeet,vs:t.verticalSpeedFpm,bank:t.rollDegrees,pitch:t.pitchDegrees,n1l:t.n1LeftPercent,n1r:t.n1RightPercent,egtl:t.egtLeftC,egtr:t.egtRightC,throttle:t.throttleRatio,flap:t.flapDeployRatio,risk:t.nativeRiskScore,gear:t.gearHandleDown,ap:t.autopilotServosOn}; }
+export interface TimelinePoint {at:number; ias:number|null; alt:number|null; vs:number|null; bank:number|null; pitch:number|null; n1l:number|null; n1r:number|null; egtl:number|null; egtr:number|null; throttle:number|null; flap:number|null; risk:number|null; gear:number|null; ap:number|null; lat?:number|null; lon?:number|null; g?:number|null; aoa?:number|null; }
+export function toTimelinePoint(t:FlightTelemetry,at:number):TimelinePoint { return {at,ias:t.indicatedAirspeedKnots,alt:t.altitudeFeet,vs:t.verticalSpeedFpm,bank:t.rollDegrees,pitch:t.pitchDegrees,n1l:t.n1LeftPercent,n1r:t.n1RightPercent,egtl:t.egtLeftC,egtr:t.egtRightC,throttle:t.throttleRatio,flap:t.flapDeployRatio,risk:t.nativeRiskScore,gear:t.gearHandleDown,ap:t.autopilotServosOn,lat:t.latitudeDegrees,lon:t.longitudeDegrees,g:t.normalLoadG,aoa:t.angleOfAttackDegrees}; }
 export type TrendKey=Exclude<keyof TimelinePoint,'at'>;
 /** Keep both extrema and gaps. Never interpolate across missing telemetry. */
 export function extrema(points:readonly TimelinePoint[], key:TrendKey, buckets:number):TimelinePoint[]{

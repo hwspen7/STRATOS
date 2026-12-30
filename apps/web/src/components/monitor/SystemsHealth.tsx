@@ -1,68 +1,145 @@
+import { useState } from 'react';
 import { Activity, AlertTriangle, Download, ShieldCheck } from 'lucide-react';
 import { pathDriven } from '../../telemetry/flightAnalytics';
 import { EventWaterfall } from './SystemTopology';
 import type { ServerStatus } from '@xplane/shared';
 
 const ALERTS = [
-  { label: 'Airspeed above published Vne', severity: 'critical', group: 'Flight envelope' },
-  { label: 'Airspeed near configured stall reference', severity: 'critical', group: 'Flight envelope' },
-  { label: 'Bank angle exceeds 50 degrees', severity: 'caution', group: 'Flight envelope' },
-  { label: 'High descent rate near terrain', severity: 'critical', group: 'Flight path' },
-  { label: 'Engine N1 asymmetry', severity: 'caution', group: 'Propulsion' },
-  { label: 'Gear position differs from handle', severity: 'caution', group: 'Flight controls' },
-  { label: 'Electrical bus voltage low', severity: 'caution', group: 'Electrical' },
-  { label: 'Hydraulic fluid quantity very low', severity: 'caution', group: 'Hydraulics' },
-  { label: 'Cabin altitude above 10,000 feet', severity: 'caution', group: 'Pressurization' },
-  { label: 'Wing ice with primary protection off', severity: 'caution', group: 'Anti-ice' },
-  { label: 'Approach rate or bank outside advisory limits', severity: 'caution', group: 'Approach' },
+  { label: 'Airspeed above published Vne', severity: 'critical', group: 'ENVELOPE' },
+  { label: 'Airspeed near stall reference', severity: 'critical', group: 'ENVELOPE' },
+  { label: 'Bank angle exceeds 50 deg', severity: 'caution', group: 'ENVELOPE' },
+  { label: 'High descent rate near terrain', severity: 'critical', group: 'PATH' },
+  { label: 'Engine N1 asymmetry', severity: 'caution', group: 'PROPULSION' },
+  { label: 'Gear position disagree', severity: 'caution', group: 'FLT CTL' },
+  { label: 'Electrical bus voltage low', severity: 'caution', group: 'ELEC' },
+  { label: 'Hydraulic quantity low', severity: 'caution', group: 'HYD' },
+  { label: 'Cabin altitude above 10,000 ft', severity: 'caution', group: 'ECS' },
+  { label: 'Wing ice with protection off', severity: 'caution', group: 'ANTI-ICE' },
+  { label: 'Approach rate or bank limit', severity: 'caution', group: 'APPROACH' },
 ] as const;
 
 interface Props { status: ServerStatus; connected: boolean; }
-const number = (value: number | null, digits = 0) =>
-  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '---';
+const fmt = (value: number | null, digits = 0) =>
+  typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : '—';
+
 export function SystemsHealth({ status, connected }: Props) {
-  const driven=pathDriven(status);
+  const [logView, setLogView] = useState<'waterfall' | 'log'>('waterfall');
+  const driven = pathDriven(status);
   const live = connected && status.simulator.telemetryFresh && status.simulator.reachable && !driven;
   const t = status.simulator.telemetry;
   const events = status.simulator.advisoryEvents ?? [];
   const mask = live && t.nativeAlertFlags !== null ? Math.trunc(t.nativeAlertFlags) : null;
   const active = mask === null ? [] : ALERTS.filter((_, index) => mask & (1 << index));
+  const warningCount = active.filter((item) => item.severity === 'critical').length;
+  const cautionCount = active.filter((item) => item.severity === 'caution').length;
+  const clearedCount = events.filter((e) => e.event === 'cleared').length;
   const risk = live ? t.nativeRiskScore : null;
-  const metric = (value: number | null, unit = '', digits = 0) => `${number(live ? value : null, digits)}${value !== null && live ? unit : ''}`;
+  const metric = (value: number | null, unit = '', digits = 0) =>
+    `${fmt(live ? value : null, digits)}${value !== null && live ? unit : ''}`;
+
   const download = () => {
-    const csv = ['timestamp,event,advisory', ...events.map(e =>
-      `${new Date(e.at).toISOString()},${e.event.toUpperCase()},"${ALERTS[e.flag]?.label ?? 'Unknown advisory'}"`
-    )].join('\r\n');
+    const csv = [
+      'timestamp,event,advisory',
+      ...events.map((e) =>
+        `${new Date(e.at).toISOString()},${e.event.toUpperCase()},"${ALERTS[e.flag]?.label ?? 'Unknown advisory'}"`
+      ),
+    ].join('\r\n');
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
-    link.href = url; link.download = 'xplane-advisory-events.csv'; link.click();
+    link.href = url;
+    link.download = 'xplane-advisory-events.csv';
+    link.click();
     URL.revokeObjectURL(url);
   };
-  return <section className="monitor-card systems-health-card">
 
-    <div className="systems-summary">
-      <div className="systems-risk"><span>ADVISORY RISK</span><strong>{metric(risk)}</strong><small>0–100 / heuristic</small></div>
-      <div><span>ACTIVE ADVISORIES</span><strong>{mask === null ? '---' : active.length}</strong></div>
-      <div><span>ADVISORIES RAISED</span><strong>{metric(t.nativeEventCount)}</strong></div>
-      <div><span>ROLL RMS</span><strong>{metric(t.nativeBankRmsDegrees, '°', 1)}</strong><small>Trailing 30 seconds</small></div>
-      <div><span>AIRSPEED TREND</span><strong>{metric(t.nativeIasTrendKtMin, ' kt/min', 1)}</strong><small>≥10 s</small></div>
-      <div><span>ALTITUDE TREND</span><strong>{metric(t.nativeAltitudeTrendFpm, ' ft/min')}</strong><small>≥10 s</small></div>
-    </div>
-    {mask === null ? <div className="systems-quiet">{driven?'Advisories suspended during external path control.':'Native advisory data unavailable.'}</div>
-      : active.length === 0 ? <div className="systems-quiet"><ShieldCheck size={18}/> No active advisories</div>
-      : <div className="systems-active">{ALERTS.map((item, index) => mask & (1 << index) ?
-        <div key={item.label} className={`systems-alert ${item.severity}`}><AlertTriangle size={17}/>
-          <span><strong>{item.label}</strong><small>{item.group} · {item.severity.toUpperCase()}</small></span></div> : null)}</div>}
-    <div className="xmc-risk-breakdown">{[['Handling',t.nativeHandlingRisk],['Propulsion',t.nativePropulsionRisk],['Systems',t.nativeSystemsRisk],['Approach',t.nativeApproachRisk]].map(([label,v])=><div key={String(label)}><span>{label}</span><strong>{metric(v as number|null)}</strong><div><i style={{width:`${live&&typeof v==='number'?Math.min(100,Math.max(0,v)):0}%`}}/></div></div>)}</div>
-    <div className="xmc-advisory-body">
-      <EventWaterfall events={events}/>
-      <div className="xmc-advisory-log">
-    <div className="systems-events-head"><div><strong>Event log</strong><small>Server-session transitions</small></div>
-      <button type="button" onClick={download} disabled={!events.length}><Download size={15}/> Export CSV</button></div>
-    {events.length === 0 ? <div className="systems-quiet"><Activity size={16}/> No events</div>
-      : <div className="systems-events">{events.map(e => <div key={e.id}><time>{new Date(e.at).toLocaleTimeString()}</time>
-        <span className={e.event === 'raised' ? 'event-raised' : 'event-cleared'}>{e.event.toUpperCase()}</span><span>{ALERTS[e.flag]?.label ?? 'Unknown advisory'}</span></div>)}</div>}
+  const riskTone = risk == null ? '' : risk >= 60 ? ' is-crit' : risk >= 30 ? ' is-warn' : ' is-ok';
+
+  return (
+    <section className="xmc-cas-panel" aria-label="Crew alerting and risk">
+      <div className="xmc-syn-head">
+        <h3>CREW ALERTING (CAS)</h3>
+        <small className={live ? (active.length ? 'is-warn' : 'is-ok') : ''}>
+          {live ? (active.length ? `${active.length} ACTIVE` : 'NORMAL') : driven ? 'EXTERNAL PATH' : 'OFFLINE'}
+        </small>
       </div>
-    </div>
-  </section>;
+
+      <div className="xmc-cas-kpis">
+        <div><small>RISK INDEX</small><strong className={riskTone}>{metric(risk)}</strong></div>
+        <div><small>ACTIVE</small><strong className={mask === null ? '' : active.length ? 'is-warn' : 'is-ok'}>{mask === null ? '—' : active.length}</strong></div>
+        <div><small>RAISED</small><strong>{metric(t.nativeEventCount)}</strong></div>
+        <div><small>WARNING</small><strong className={mask === null ? '' : warningCount ? 'is-crit' : 'is-ok'}>{mask === null ? '—' : warningCount}</strong></div>
+        <div><small>CAUTION</small><strong className={mask === null ? '' : cautionCount ? 'is-warn' : 'is-ok'}>{mask === null ? '—' : cautionCount}</strong></div>
+        <div><small>CLEARED</small><strong className={clearedCount ? 'is-ok' : ''}>{live || events.length ? clearedCount : '—'}</strong></div>
+      </div>
+
+      <div className="xmc-cas-risks">
+        {[
+          ['HANDLING', t.nativeHandlingRisk],
+          ['PROPULSION', t.nativePropulsionRisk],
+          ['SYSTEMS', t.nativeSystemsRisk],
+          ['APPROACH', t.nativeApproachRisk],
+        ].map(([label, v]) => {
+          const pct = live && typeof v === 'number' ? Math.min(100, Math.max(0, v)) : 0;
+          return (
+            <div key={String(label)} className="xmc-cas-risk-item">
+              <div className="xmc-cas-risk-head"><span>{label}</span><strong>{metric(v as number | null)}</strong></div>
+              <div className="xmc-cas-risk-bar"><i style={{ width: `${pct}%` }} className={pct >= 60 ? 'is-crit' : pct >= 30 ? 'is-warn' : ''} /></div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="xmc-cas-alerts">
+        {mask === null ? (
+          <div className="xmc-cas-quiet">
+            {driven ? 'CAS suspended (external path).' : 'CAS stream offline.'}
+          </div>
+        ) : active.length === 0 ? (
+          <div className="xmc-cas-quiet is-ok"><ShieldCheck size={15} /> No active advisories</div>
+        ) : (
+          <div className="xmc-cas-alert-list">
+            {ALERTS.map((item, index) =>
+              mask & (1 << index) ? (
+                <div key={item.label} className={`xmc-cas-alert is-${item.severity}`}>
+                  <AlertTriangle size={14} />
+                  <span className="xmc-cas-alert-text">{item.label}</span>
+                  <small>{item.group}</small>
+                </div>
+              ) : null
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="xmc-cas-stage">
+        <div className="xmc-cas-stage-head">
+          <div className="xmc-subtabs xmc-cas-tabs" role="group" aria-label="Advisory timeline mode">
+            <button type="button" aria-pressed={logView === 'waterfall'} onClick={() => setLogView('waterfall')}>LIFECYCLE</button>
+            <button type="button" aria-pressed={logView === 'log'} onClick={() => setLogView('log')}>EVENT LOG</button>
+          </div>
+          <button type="button" className="xmc-btn-sec xmc-csv-btn" onClick={download} disabled={!events.length}>
+            <Download size={12} /> CSV
+          </button>
+        </div>
+
+        {logView === 'waterfall' ? (
+          <EventWaterfall events={events} />
+        ) : (
+          <div className="xmc-cas-log">
+            {events.length === 0 ? (
+              <div className="xmc-cas-quiet"><Activity size={14} /> No session transitions recorded</div>
+            ) : (
+              events.map((e) => (
+                <div key={e.id} className="xmc-cas-log-row">
+                  <time>{new Date(e.at).toLocaleTimeString([], { hour12: false })}</time>
+                  <span className={e.event === 'raised' ? 'is-raised' : 'is-cleared'}>{e.event.toUpperCase()}</span>
+                  <span className="xmc-cas-log-msg">{ALERTS[e.flag]?.label ?? 'Unknown advisory'}</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 }

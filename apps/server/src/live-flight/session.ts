@@ -42,9 +42,20 @@ interface Bridge {
 }
 
 async function missionNavigationData(request:unknown){
- const q=request as {navigationMode?:unknown;origin:string;destination:string;alternate?:string};
+ const q=request as {navigationMode?:unknown;origin:string;destination:string;alternate?:string;procedures?:Record<string,unknown>};
+ const airports=[q.origin,q.destination,...(q.alternate?[q.alternate]:[])];
+ const explicitProc=!!q.procedures&&Object.values(q.procedures).some(v=>typeof v==='string'&&v.trim().length>0);
+ if(q.navigationMode==='auto'){
+  if(explicitProc)return loadNavData(process.env.XMC_SIM_ROOT,airports);
+  if(!process.env.XMC_SIM_ROOT)return undefined;
+  try{return await loadNavData(process.env.XMC_SIM_ROOT,airports);}
+  catch{
+   try{return await loadNavData(process.env.XMC_SIM_ROOT,[]);}
+   catch{return undefined;}
+  }
+ }
  if(q.navigationMode!=='airway'&&q.navigationMode!=='procedure')return undefined;
- return loadNavData(process.env.XMC_SIM_ROOT,q.navigationMode==='procedure'?[q.origin,q.destination,...(q.alternate?[q.alternate]:[])]:[]);
+ return loadNavData(process.env.XMC_SIM_ROOT,q.navigationMode==='procedure'?airports:[]);
 }
 
 function blocked(sim: SimulatorStatus): string {
@@ -68,6 +79,7 @@ export class LiveSession {
   get reportPending(){return !!this.pendingStop;}
   // Gateway verifies the pairing code first. This never acquires ownership.
   pairReportViewer(client:object){this.paired.add(client);}
+  pairLocalClient(client:object){this.paired.add(client);}
   private checkStop() {
     const r = this.pendingStop;
     if (!r) return;

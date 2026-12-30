@@ -3,14 +3,13 @@ import type {FlightLeg} from '@xplane/shared';
 
 export const emptyPlan = {
   origin:'', departureRunway:'', destination:'', arrivalRunway:'', alternate:'', alternateRunway:'',
-  navigationMode:'procedure' as 'procedure'|'airway'|'geometry', cruiseAltitude:'18000', terrain:false,
+  navigationMode:'auto' as 'auto'|'procedure'|'airway'|'geometry', cruiseAltitude:'18000', terrain:false,
   procedures:{sid:'',sidTransition:'',star:'',starTransition:'',approach:'',approachTransition:'',enroute:''},
 };
 export type PlanDraft=typeof emptyPlan;
 const modes={
-  procedure:['Published procedures + airways'],
-  airway:['Airways + synthetic terminals'],
-  geometry:['Synthetic geometry'],
+  auto:['Auto (Real → Geometry)', 'Auto'],
+  geometry:['Synthetic geometry', 'Geometry'],
 };
 export function planIssue(d:PlanDraft){
   const airport=/^[A-Z0-9]{4}$/,runway=/^(0[1-9]|[12][0-9]|3[0-6])[LCR]?$/;
@@ -26,14 +25,14 @@ export function planIssue(d:PlanDraft){
 export function missionRequest({navigationMode,cruiseAltitude,terrain,procedures,...fields}:PlanDraft){
   return {...fields,navigationMode,terrainMode:terrain?'required':'preview',
     ...(navigationMode==='geometry'?{}:{cruiseAltitudeFt:Number(cruiseAltitude)}),
-    ...(navigationMode==='procedure'?{procedures:{...procedures,enroute:procedures.enroute.trim()}}:{})};
+    ...(navigationMode==='procedure'||navigationMode==='auto'?{procedures:{...procedures,enroute:procedures.enroute.trim()}}:{})};
 }
 export function matchesPlan(d:PlanDraft,leg?:FlightLeg){
   const p=leg?.plan, nav=p?.navigation;
   return !!(leg?.plannedMission&&p&&p.departure.name===d.origin+' '+d.departureRunway&&
     p.arrival.name===d.destination+' '+d.arrivalRunway&&
     (leg.missionAlternate?.runway??'')===(d.alternate?d.alternate+' '+d.alternateRunway:'')&&
-    (nav?.procedures?'procedure':nav?'airway':'geometry')===d.navigationMode&&
+    (d.navigationMode==='auto'||(nav?.procedures?'procedure':nav?'airway':'geometry')===d.navigationMode)&&
     (!nav||nav.cruiseAltitudeFt===Number(d.cruiseAltitude))&&(!d.terrain||p.terrain));
 }
 type Props={draft:PlanDraft;change:(next:PlanDraft)=>void;generate:()=>void;busy:boolean;pending:boolean;
@@ -42,49 +41,54 @@ const upper=(v:string)=>v.trim().toUpperCase();
 export function FlightPlanner({draft:d,change,generate,busy,pending,paired,connected,error,ready}:Props){
   const issue=!connected?'Server offline':!paired?'Pairing required':planIssue(d);
   const pair=(label:string,airport:'origin'|'destination'|'alternate',rwy:'departureRunway'|'arrivalRunway'|'alternateRunway')=>
-    <div className="xplan-pair">
-      <label>{label} ICAO<input value={d[airport]} maxLength={4} placeholder={airport==='origin'?'RJTT':airport==='destination'?'RJBB':'ICAO'}
+    <div className="xplan-pair xmc-compact-pair">
+      <label><small>{label} ICAO</small><input aria-label={label+' ICAO'} value={d[airport]} maxLength={4} placeholder={airport==='origin'?'RJTT':airport==='destination'?'RJBB':'OPT'}
         onChange={e=>change({...d,[airport]:upper(e.target.value)})}/></label>
-      <label>Runway<input aria-label={label+' runway'} value={d[rwy]} maxLength={3} placeholder={airport==='origin'?'34R':airport==='destination'?'24L':'RWY'}
+      <label><small>RWY</small><input aria-label={label+' runway'} value={d[rwy]} maxLength={3} placeholder={airport==='origin'?'34R':airport==='destination'?'24L':'—'}
         onChange={e=>change({...d,[rwy]:upper(e.target.value)})}/></label>
     </div>;
-  return <form className="xplan-form" onSubmit={e=>{e.preventDefault();if(!issue&&!busy)generate();}}>
-    <fieldset disabled={busy}>
+  return <form className="xplan-form xmc-fixed-form" onSubmit={e=>{e.preventDefault();if(!issue&&!busy)generate();}}>
+    <fieldset disabled={busy} className="xmc-fixed-fieldset">
       {pair('Departure','origin','departureRunway')}
       {pair('Arrival','destination','arrivalRunway')}
-      <section className="xmc-expanded"><h3 className="xmc-section-heading">Alternate airport {d.alternate||d.alternateRunway?'· '+d.alternate+' '+d.alternateRunway:'(optional)'}</h3>
-        {pair('Alternate','alternate','alternateRunway')}</section>
-      <label>Navigation mode<select value={d.navigationMode} onChange={e=>change({...d,navigationMode:e.target.value as PlanDraft['navigationMode']})}>
-        {Object.entries(modes).map(([value,[name]])=><option key={value} value={value}>{name}</option>)}
-      </select></label>
-      {d.navigationMode!=='geometry'&&<label>Cruise altitude (ft)<input type="number" min={8000} max={34000} step={1} value={d.cruiseAltitude}
-        onChange={e=>change({...d,cruiseAltitude:e.target.value})}/></label>}
-      {d.navigationMode==='procedure'&&<section className="xmc-expanded"><h3 className="xmc-section-heading">Procedures &amp; route import</h3>
+      {pair('Alternate','alternate','alternateRunway')}
+      <div className="xplan-pair xmc-nav-row">
+        <label className="xmc-select-field"><small>Navigation mode</small><div className="xmc-select-wrap">
+          <span className="xmc-select-val" aria-hidden="true">{modes[d.navigationMode as keyof typeof modes]?.[1] ?? 'Auto'}</span>
+          <select aria-label="Navigation mode" value={d.navigationMode} onChange={e=>change({...d,navigationMode:e.target.value as PlanDraft['navigationMode']})}>
+            {Object.entries(modes).map(([value,[name]])=><option key={value} value={value}>{name}</option>)}
+          </select>
+        </div></label>
+        {d.navigationMode!=='geometry'&&<label><small>CRUISE (FT)</small><input aria-label="Cruise altitude (ft)" type="number" min={8000} max={34000} step={1} value={d.cruiseAltitude}
+          onChange={e=>change({...d,cruiseAltitude:e.target.value})}/></label>}
+      </div>
+      {(d.navigationMode==='procedure'||d.navigationMode==='auto')&&<div className="xmc-proc-block">
         {(['sid','star','approach'] as const).map(key=>{
           const transition=(key+'Transition') as 'sidTransition'|'starTransition'|'approachTransition';
-          const name=key==='approach'?'Approach':key.toUpperCase();
-          return <div key={key} className="xplan-pair">
-            <label>{name}<input placeholder="Auto" maxLength={8} value={d.procedures[key]}
+          const name=key==='approach'?'APP':key.toUpperCase();
+          return <div key={key} className="xplan-pair xmc-compact-pair">
+            <label><small>{name}</small><input aria-label={name} placeholder="AUTO" maxLength={8} value={d.procedures[key]}
               onChange={e=>change({...d,procedures:{...d.procedures,[key]:upper(e.target.value)}})}/></label>
-            <label>Transition<input aria-label={name+' transition'} placeholder="Auto" maxLength={8} value={d.procedures[transition]}
+            <label><small>TRANS</small><input aria-label={name+' transition'} placeholder="AUTO" maxLength={8} value={d.procedures[transition]}
               onChange={e=>change({...d,procedures:{...d.procedures,[transition]:upper(e.target.value)}})}/></label>
           </div>;
         })}
-        <label>Enroute flight plan<textarea rows={2} maxLength={16384} placeholder="Paste .fms 1100 or FIX AIRWAY FIX …" value={d.procedures.enroute}
+        <label className="xmc-enroute-field"><small>Enroute flight plan</small><input aria-label="Enroute flight plan" maxLength={16384} placeholder=".fms 1100 or FIX AWY FIX" value={d.procedures.enroute}
           onChange={e=>change({...d,procedures:{...d.procedures,enroute:e.target.value}})}/></label>
-      </section>}
+      </div>}
+      {d.navigationMode==='geometry'&&<p className="xmc-geo-note">Direct runway-to-runway geometric profile (navdata bypassed).</p>}
       <label className="xplan-check"><input type="checkbox" checked={d.terrain} onChange={e=>change({...d,terrain:e.target.checked})}/>Require local DEM terrain check</label>
-      {d.terrain&&<small>Local HGT · XMC_TERRAIN_ROOT</small>}
     </fieldset>
-    {error?<p role="alert">{error}</p>:issue&&!busy?<p role="status">{issue}</p>:null}
-    <button type="submit" className="xlf-start" disabled={busy||!!issue}><Route size={16}/>{pending?'Generating route…':ready?'Regenerate route':'Generate route'}</button>
+    <div className="xmc-form-foot">
+      {error?<p role="alert">{error}</p>:issue&&!busy?<p role="status">{issue}</p>:null}
+      <button type="submit" className="xlf-start" disabled={busy||!!issue}><Route size={15}/>{pending?'Generating…':ready?'Regenerate route':'Generate route'}</button>
+    </div>
   </form>;
 }
 export function PlanPreview({draft:d,pending,error}:{draft:PlanDraft;pending:boolean;error:string}){
   return <div className="xlf-empty xplan-preview" role="status">
-    <div><span><PlaneTakeoff size={22}/><b>{d.origin||'••••'}</b>{d.departureRunway||'Departure'}</span>
-      <ArrowRight size={22}/><span><PlaneLanding size={22}/><b>{d.destination||'••••'}</b>{d.arrivalRunway||'Arrival'}</span></div>
-    <b>{pending?'Generating route…':error?'Route unavailable':'Route preview'}</b>
-
+    <div><span><PlaneTakeoff size={20}/><b>{d.origin||'••••'}</b>{d.departureRunway||'DEP'}</span>
+      <ArrowRight size={20}/><span><PlaneLanding size={20}/><b>{d.destination||'••••'}</b>{d.arrivalRunway||'ARR'}</span></div>
+    <b>{pending?'GENERATING ROUTE…':error?'ROUTE UNAVAILABLE':'ENTER DEP / ARR TO GENERATE'}</b>
   </div>;
 }
