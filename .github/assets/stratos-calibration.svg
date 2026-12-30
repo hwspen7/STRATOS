@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" role="img" aria-label="Identification and control-law calibration"><title>Identification and control-law calibration</title><defs>
+<marker id="blue" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L8 4.5L0 9z" fill="#196baf"/></marker>
+<marker id="teal" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L8 4.5L0 9z" fill="#087c82"/></marker>
+<marker id="amber" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L8 4.5L0 9z" fill="#a76114"/></marker>
+<marker id="grey" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L8 4.5L0 9z" fill="#7c91a6"/></marker>
+<marker id="red" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0L8 4.5L0 9z" fill="#a64040"/></marker>
+</defs>
+<rect x="0" y="0" width="1200" height="520" rx="18" fill="#f6f8fb" stroke="#cbd7e4" stroke-width="1.5"/>
+<rect x="0" y="0" width="1200" height="98" rx="0" fill="#13243b"/>
+<rect x="0" y="0" width="8" height="98" rx="0" fill="#087c82"/>
+<text x="34" y="39" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="31" font-weight="700" text-anchor="start">Identification and control-law calibration</text>
+<text x="35" y="72" fill="#b8cde0" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Measured response, independent holdout checks and explicitly bounded gain trials</text>
+<rect x="34" y="141" width="245" height="111" rx="11" fill="#ffffff" stroke="#cbd7e4" stroke-width="1.5"/>
+<text x="49" y="171" fill="#18324e" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Recorded response</text>
+<text x="49" y="196" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">State + control inputs</text>
+<text x="49" y="218" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Excitation / continuity</text>
+<rect x="322" y="141" width="245" height="111" rx="11" fill="#e7f2fc" stroke="#a4c8e6" stroke-width="1.5"/>
+<text x="337" y="171" fill="#18324e" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Local model</text>
+<text x="337" y="196" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Six-state response fit</text>
+<text x="337" y="218" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Linear / interactions</text>
+<rect x="610" y="141" width="245" height="111" rx="11" fill="#e7f2fc" stroke="#a4c8e6" stroke-width="1.5"/>
+<text x="625" y="171" fill="#18324e" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Holdout review</text>
+<text x="625" y="196" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Accuracy &amp; domain checks</text>
+<text x="625" y="218" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Independent observations</text>
+<rect x="898" y="141" width="268" height="111" rx="11" fill="#13243b" stroke="#13243b" stroke-width="1.5"/>
+<text x="913" y="171" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Candidate screening</text>
+<text x="913" y="196" fill="#c0d1e0" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Baseline comparison</text>
+<text x="913" y="218" fill="#c0d1e0" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Bounded candidate limits</text>
+<path d="M279 197H322" fill="none" stroke="#196baf" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M567 197H610" fill="none" stroke="#196baf" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M855 197H898" fill="none" stroke="#196baf" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<rect x="34" y="343" width="320" height="109" rx="11" fill="#fff4e5" stroke="#e8c58f" stroke-width="1.5"/>
+<text x="49" y="373" fill="#75470e" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Reject or retain baseline</text>
+<text x="49" y="398" fill="#805b2e" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Insufficient evidence / failed fit</text>
+<text x="49" y="420" fill="#805b2e" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">No automatic gain promotion</text>
+<rect x="440" y="343" width="320" height="109" rx="11" fill="#e0f3f1" stroke="#9fcfc9" stroke-width="1.5"/>
+<text x="455" y="373" fill="#18324e" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Independent trial review</text>
+<text x="455" y="398" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Observed response &amp; stability</text>
+<text x="455" y="420" fill="#4c647c" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Reviewed calibration outcome</text>
+<rect x="846" y="343" width="320" height="109" rx="11" fill="#13243b" stroke="#13243b" stroke-width="1.5"/>
+<text x="861" y="373" fill="#ffffff" font-family="Arial,Helvetica,sans-serif" font-size="22" font-weight="700" text-anchor="start">Opt-in simulator trial</text>
+<text x="861" y="398" fill="#c0d1e0" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Source-bound gain ramp</text>
+<text x="861" y="420" fill="#c0d1e0" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="400" text-anchor="start">Latched abort + fallback</text>
+<path d="M1032 252V343" fill="none" stroke="#196baf" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#blue)"/>
+<path d="M846 398H760" fill="none" stroke="#087c82" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#teal)"/>
+<path d="M732 252V285H194V343" fill="none" stroke="#a76114" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#amber)" stroke-dasharray="7 6"/>
+<path d="M846 426H812V475H194V452" fill="none" stroke="#a76114" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#amber)" stroke-dasharray="7 6"/>
+<text x="525" y="497" fill="#a76114" font-family="Arial,Helvetica,sans-serif" font-size="17" font-weight="700" text-anchor="middle">Rejected or interrupted evidence → baseline retained</text>
+</svg>
