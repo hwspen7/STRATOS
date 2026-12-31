@@ -14,6 +14,8 @@
 
 A native plugin reports aircraft state and control readback. The flight agents use this feedback to guide the aircraft and adapt to measured faults. The same observations support coupled aircraft dynamics identification, performance calibration and independent flight qualification.
 
+![STRATOS Flight Deck with primary flight instruments, engine indications and a live IFR navigation chart](.github/assets/screenshots/flight-deck.webp)
+
 ```mermaid
 flowchart LR
     M(Mobile Cockpit) <-->|Control and telemetry| S[Control server]
@@ -31,6 +33,10 @@ flowchart LR
 Three flight agents share responsibility for the autonomous mission. **LiveSession** manages simulator ownership and validates feedback. **RouteExecution** sequences flight phases, loads the flight management system (FMS) and verifies autopilot mode capture. **RoutePilot** computes pitch, roll, yaw and thrust demands, with gain scheduling by airspeed, mass and flap configuration and rate-limited commands.
 
 The mission planner uses AIRAC-consistent data and runway geometry to resolve supported departure, arrival and approach procedures. Airway graph search respects altitude limits and minimum off-route altitudes (MORA). Published fixes retain their altitude and speed constraints, with optional digital elevation model (DEM) screening along the planned corridor. To fit the native 96-fix FMS capacity, route simplification preserves required waypoints and prioritizes large horizontal and vertical deviations. Mission review checks actual corridor traversal and waypoint passage against the plan.
+
+Dispatch shows the planned route and altitude profile alongside live guidance deviations and FMS progress.
+
+![Dispatch workspace showing a planned route, vertical profile, FMS leg and autonomous flight guidance](.github/assets/screenshots/dispatch.webp)
 
 ```mermaid
 flowchart LR
@@ -76,9 +82,17 @@ During throttle movement, the server retains the latest lever position within ea
 
 ## Avionics & Flight Data
 
-The desktop Flight Deck presents primary instruments, engine indications and 2D/3D navigation views. Avionics shows electrical, hydraulic, fuel, pneumatic and ice-protection system states. Inside X-Plane, the plugin calculates separate risk measures for handling, propulsion, aircraft systems and approach conditions. It recognizes flight phases and filters transient alerts before reporting them to the workstation.
+Flight Deck pairs primary flight and engine instruments with street maps, FAA VFR sectional and IFR en-route charts, or a 3D flight path. Avionics shows the state of electrical, hydraulic, fuel, pneumatic and ice-protection systems alongside instrument comparisons and flight control indications.
 
-Analytics aligns **76 telemetry channels across 32 trend lanes** and preserves extrema and gaps during downsampling. Recorder stores flight data in compressed archives with CRC-32 integrity checks for synchronized playback, event review and JSON/CSV export. The offline reporting tool produces PDF and HTML flight debriefs.
+Inside X-Plane, the plugin calculates separate risk measures for handling, propulsion, aircraft systems and approach. The crew alerting display tracks raised and cleared advisories, with a chronological event log and CSV export.
+
+![Avionics workspace with system telemetry, redundant air-data readings and the crew alerting lifecycle](.github/assets/screenshots/avionics.webp)
+
+Analytics aligns **76 telemetry channels across 32 trend lanes** and preserves extrema and gaps during downsampling. Its performance views include a velocity–load factor (V–n) envelope, angle-of-attack and airspeed relationships, and engine symmetry and exhaust-temperature plots.
+
+![Analytics workspace showing synchronized airspeed, altitude, radio altitude and vertical-speed trends](.github/assets/screenshots/analytics.webp)
+
+Recorder stores flight data in compressed archives with CRC-32 integrity checks for synchronized playback, event review and JSON/CSV export. The offline reporting tool produces PDF and HTML flight debriefs.
 
 Dispatch also supports live ADS-B synchronization and historical replay. EGM96 converts geometric altitude to mean sea level, while bounded dead reckoning and shape-preserving Hermite interpolation reconstruct the track from irregular reports. Historical weather replay includes wind at multiple altitude levels.
 
