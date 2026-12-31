@@ -7,9 +7,11 @@ import { ConnectedSocket, MessageBody, SubscribeMessage, WebSocketGateway, WebSo
 import type { ArmRequest, ServerNotice, ServerStatus, SocketMessage } from '@xplane/shared';
 import { Server, WebSocket } from 'ws';
 import { ControlService } from '../control/control.service';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { XPlaneService } from '../xplane/xplane.service';
+import type { IncomingMessage } from 'node:http';
 import { controlPhase } from './control-phase';
+import { isTrustedLocalSocket } from './local-pairing';
 
 @WebSocketGateway({ path: '/control', maxPayload: 12*1024*1024 })
 export class ControlGateway implements OnGatewayConnection, OnGatewayDisconnect, OnModuleDestroy {
@@ -53,9 +55,12 @@ export class ControlGateway implements OnGatewayConnection, OnGatewayDisconnect,
     });
   }
 
-  handleConnection(client: WebSocket): void {
+  handleConnection(client: WebSocket, request?: IncomingMessage): void {
     this.pong.set(client, Date.now());
     client.on?.('pong', () => this.pong.set(client, Date.now()));
+    if (settings.localAutoPair && isTrustedLocalSocket(request)) {
+      this.live.pairLocalClient(client);
+    }
     this.sendStatus(client);
   }
 

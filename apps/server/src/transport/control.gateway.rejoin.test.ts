@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { ControlGateway } from './control.gateway';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import type { ControlService } from '../control/control.service';
 import type { XPlaneService } from '../xplane/xplane.service';
 

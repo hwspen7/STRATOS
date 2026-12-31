@@ -18,7 +18,7 @@ import { runwayExitClearance } from './surface';
 import {manualHandoverReady,onHandoverRunway} from './manual-handover';
 import { mkdir, writeFile } from 'node:fs/promises';
 import {mkdirSync,writeFileSync,renameSync} from 'node:fs';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { resolve } from 'node:path';
 import type { FlightEvidence, FlightTelemetry, RouteProgress, SimulatorStatus, FlightQualityPhase } from '@xplane/shared';
 import type { RouteExecution } from './execution';

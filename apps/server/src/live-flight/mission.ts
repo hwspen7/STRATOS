@@ -37,23 +37,50 @@ function resolveMission(request:unknown,resolve:typeof namedRunway,now:number,na
  const direct=delta(dep,arr).distance;
  if(!Number.isFinite(direct)||direct<70000||direct>900000)throw Error('Experimental mission distance must be 70–900 km.');
  const start:LivePoint={...station(dep,10000),at:now,mslM:dep.elevation+700,speedMps:120,climbMps:0,track:dep.course,ground:false};
- if(q.navigationMode!==undefined&&q.navigationMode!=='geometry'&&q.navigationMode!=='airway'&&q.navigationMode!=='procedure')throw Error('Unsupported mission navigation mode.');
- if(q.navigationMode==='procedure'){
-  if(!nav||typeof q.cruiseAltitudeFt!=='number')throw Error('Local navigation data and cruise altitude required');
-  if(q.procedures!==undefined&&(typeof q.procedures!=='object'||!q.procedures||Object.entries(q.procedures).some(([k,v])=>!['sid','star','approach','sidTransition','starTransition','approachTransition','enroute'].includes(k)||typeof v!=='string'||v.length>(k==='enroute'?16384:8))))throw Error('Invalid procedure selection');
+ if(q.navigationMode!==undefined&&q.navigationMode!=='auto'&&q.navigationMode!=='geometry'&&q.navigationMode!=='airway'&&q.navigationMode!=='procedure')throw Error('Unsupported mission navigation mode.');
+ const validProcedures=q.procedures===undefined||(typeof q.procedures==='object'&&!!q.procedures&&!Object.entries(q.procedures).some(([k,v])=>!['sid','star','approach','sidTransition','starTransition','approachTransition','enroute'].includes(k)||typeof v!=='string'||v.length>(k==='enroute'?16384:8)));
+ if(!validProcedures)throw Error('Invalid procedure selection');
+ const cruiseAlt=typeof q.cruiseAltitudeFt==='number'&&Number.isInteger(q.cruiseAltitudeFt)&&q.cruiseAltitudeFt>=8000&&q.cruiseAltitudeFt<=34000?q.cruiseAltitudeFt:null;
+ const explicitProc=!!q.procedures&&Object.values(q.procedures).some(v=>typeof v==='string'&&v.trim().length>0);
+ if(q.navigationMode==='procedure'||(q.navigationMode==='auto'&&explicitProc)){
+  if(!nav||typeof q.cruiseAltitudeFt!=='number')throw Error('Local navigation data and cruise altitude required for specified SID/STAR/APP or enroute plan.');
   let lastError='No feasible published profile';
   for(const navigation of publishedCandidates(nav,dep,arr,q.cruiseAltitudeFt,q.procedures)){
-   try{return materialize(publishedGeometry(dep,arr,navigation),navigation);}catch(e){lastError=(e as Error).message;}
+   try{return materialize(publishedGeometry(dep,arr,navigation),navigation,'procedure');}catch(e){lastError=(e as Error).message;}
   }
   throw Error(lastError);
  }
- const navigation=q.navigationMode==='airway'?(()=>{if(!nav)throw Error('Local simulator navigation data unavailable.');if(typeof q.cruiseAltitudeFt!=='number'||!Number.isInteger(q.cruiseAltitudeFt)||q.cruiseAltitudeFt<8000||q.cruiseAltitudeFt>34000)throw Error('Select a simulator cruise altitude from 8000 to 34000 ft.');return planAirway(nav,dep,arr,q.cruiseAltitudeFt);})():undefined;
+ let fallbackReason:string|undefined;
+ if(q.navigationMode==='auto'){
+  let procErr='';
+  if(nav&&cruiseAlt!==null){
+   if(nav.procedures){
+    try{
+     for(const navigation of publishedCandidates(nav,dep,arr,cruiseAlt,q.procedures)){
+      try{return materialize(publishedGeometry(dep,arr,navigation),navigation,'procedure');}catch(e){procErr=(e as Error).message;}
+     }
+    }catch(e){procErr=(e as Error).message;}
+   }else{procErr='No airport CIFP procedures';}
+   try{
+    const autoAirway=planAirway(nav,dep,arr,cruiseAlt);
+    const aLast=autoAirway.fixes.at(-1),aPrior=autoAirway.fixes.at(-2)??start;
+    const aConn=diversionTrack(aLast?{...start,...aLast,track:delta(aPrior,aLast).course,mslM:autoAirway.cruiseAltitudeFt*.3048}:start,arr,false);
+    if(aConn&&Number.isFinite(aConn.length)&&aConn.length>0&&aConn.length<=direct*2.5&&aConn.fixes.length<=800&&!aConn.fixes.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>85||Math.abs(p.lon)>180)){
+     return materialize([station(dep,0),station(dep,1500),station(dep,4000),station(dep,7000),start,...autoAirway.fixes,...aConn.fixes.map(p=>({lat:p.lat,lon:p.lon}))],autoAirway,'airway',procErr||'Procedures unavailable');
+    }
+    fallbackReason='No bounded airway terminal connection';
+   }catch(e){fallbackReason=(e as Error).message;}
+  }else{
+   fallbackReason=!nav?'Local navdata unavailable':'Cruise altitude outside 8,000–34,000 ft';
+  }
+ }
+ const navigation=q.navigationMode==='airway'?(()=>{if(!nav)throw Error('Local simulator navigation data unavailable.');if(cruiseAlt===null)throw Error('Select a simulator cruise altitude from 8000 to 34000 ft.');return planAirway(nav,dep,arr,cruiseAlt);})():undefined;
  const last=navigation?.fixes.at(-1),prior=navigation?.fixes.at(-2)??start;
  const connected=diversionTrack(last?{...start,...last,track:delta(prior,last).course,mslM:navigation!.cruiseAltitudeFt*.3048}:start,arr,false);
  if(!connected||!Number.isFinite(connected.length)||connected.length<=0||connected.length>direct*2.5||connected.fixes.length>800||connected.fixes.some(p=>!Number.isFinite(p.lat)||!Number.isFinite(p.lon)||Math.abs(p.lat)>85||Math.abs(p.lon)>180))throw Error('No bounded synthetic runway-aligned connection.');
  const coords=[station(dep,0),station(dep,1500),station(dep,4000),station(dep,7000),...(navigation?[start,...navigation.fixes]:[]),...connected.fixes.map(p=>({lat:p.lat,lon:p.lon}))];
- return materialize(coords,navigation);
- function materialize(coords:{lat:number;lon:number}[],navigation:RoutePlan['navigation']):Leg{
+ return materialize(coords,navigation,navigation?'airway':'geometry',fallbackReason);
+ function materialize(coords:{lat:number;lon:number}[],navigation:RoutePlan['navigation'],resolvedMode:'procedure'|'airway'|'geometry',fallback?:string):Leg{
  const points:LivePoint[]=[];
  let distanceM=0,at=now;
  for(let i=0;i<coords.length;i++){
@@ -67,7 +94,7 @@ function resolveMission(request:unknown,resolve:typeof namedRunway,now:number,na
  if(navigation&&nav&&(nav.diagnostics?.rejected||nav.unresolved)){
   navigation.excludedData={rejected:nav.diagnostics?.rejected??0,examples:nav.diagnostics?.examples??[],unresolved:nav.unresolved};
  }
- const plan:RoutePlan={departure:dep,arrival:arr,distanceM,first:1,last:points.length-2,navigation};
+ const plan:RoutePlan={departure:dep,arrival:arr,distanceM,first:1,last:points.length-2,navigation,resolvedMode,...(fallback?{fallbackReason:fallback}:{})};
  const profile=new FlightRoute(points,plan,false,true);
  const modeled=profile.points;
  if(navigation?.procedures)navigation.waypointStations=waypointStations(navigation,modeled,profile.distances);

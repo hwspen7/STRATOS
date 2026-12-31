@@ -7,6 +7,8 @@ coverage/
 !.env.example
 .DS_Store
 *.log
+__pycache__/
+*.pyc
 certs/*.pem
 certs/*.crt
 certs/*.key
@@ -39,3 +41,6 @@ flight-history/
 !/runtime/vendor/xplane-shared/dist/
 !/runtime/vendor/xplane-shared/dist/**
 !/runtime/plugin/64/win.xpl
+
+# Local documentation (excluded from repository)
+docs/

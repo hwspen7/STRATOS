@@ -34,3 +34,14 @@ it('validates a distinct fuel-planning alternate and records its resolved distan
  expect(()=>missionRoute({...request,alternate:'BBBB',alternateRunway:'09'},lookup)).toThrow(/distinct alternate/);
  expect(()=>missionRoute({...request,alternate:'CCCC'},lookup)).toThrow(/alternate runway/);
 });
+
+it('falls back to synthetic geometry in auto mode with reason, but rejects explicit procedure failures',()=>{
+ const m=missionRoute({...request,navigationMode:'auto',cruiseAltitudeFt:18000},resolve,1700000000000,undefined);
+ expect(m.info.plannedMission).toBe(true);
+ expect(m.info.plan!.navigation).toBeUndefined();
+ expect(m.info.plan!.resolvedMode).toBe('geometry');
+ expect(m.info.plan!.fallbackReason).toBeTruthy();
+ expect(m.info.plan!.distanceM).toBeGreaterThan(190000);
+ expect(()=>missionRoute({...request,navigationMode:'auto',cruiseAltitudeFt:18000,procedures:{sid:'TEST1'}},resolve,1700000000000,undefined)).toThrow(/specified SID\/STAR\/APP/);
+ expect(()=>missionRoute({...request,navigationMode:'airway',cruiseAltitudeFt:18000},resolve,1700000000000,undefined)).toThrow(/navigation data unavailable/);
+});

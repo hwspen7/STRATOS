@@ -6,7 +6,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
 import { AppModule } from './app.module';
-import { settings } from './configuration/settings';
+import { settings } from './settings';
 
 async function bootstrap(): Promise<void> {
   const tlsEnabled = Boolean(settings.tlsCertFile && settings.tlsKeyFile);

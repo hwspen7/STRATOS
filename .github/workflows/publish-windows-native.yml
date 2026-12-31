@@ -41,13 +41,13 @@ jobs:
             Get-ChildItem $pair.dst -Recurse -File | Where-Object {$_.Extension -ne '.js'} | Remove-Item -Force
           }
       - name: Integrated simulator qualification workflow tests
-        run: node --test scripts/qualify-integrated.test.cjs
+        run: node --test tools/qualification/qualify-integrated.test.cjs
       - name: Test release integrity preflight
-        run: node scripts/check-maturity-release.cjs --self-test
+        run: node tools/qualification/check-maturity-release.cjs --self-test
       - name: Verify published feedback runtime
         env:
           NODE_PATH: ${{ github.workspace }}\apps\server\node_modules
-        run: node --test scripts/check-physics-feedback.cjs
+        run: node --test tools/qualification/check-physics-feedback.cjs
       - name: Download official SDK
         shell: pwsh
         run: |

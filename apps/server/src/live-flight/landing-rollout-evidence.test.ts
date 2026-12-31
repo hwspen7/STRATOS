@@ -3,7 +3,7 @@ import type {FlightQuality,FlightEvidence,FlightTelemetry,RouteProgress,Simulato
 import {recordLandingRollout,captureLandingTerminal,qualifyLandingReport,qualifyRollout,recordLandingTransition} from './landing-rollout-evidence';
 
 // SDK-free fixture, shared with the built-runtime reviewer tests.
-const {ld12Fixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld12Fixture:(session?:number)=>LandingRolloutEvidence};
+const {ld12Fixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld12Fixture:(session?:number)=>LandingRolloutEvidence};
 const fixture=()=>{
  const phase={samples:100,seconds:10,continuityBreaks:0,maxPitchRate:2,maxNormalG:1.2};
  const q={touchdown:{sinkFpm:-180,pitchDeg:4,bankDeg:1,headingErrorDeg:1,normalG:1.2},phases:{'Final approach':{...phase},Flare:{...phase},Rollout:{...phase}},derotationSource:'wheel contact',derotationSeconds:3,gearEvidence:{layout:{nose:0,left:1,right:2},bounces:0,continuityBreaks:0,noseFirst:false,mainContactSeconds:10,bothMainContactSeconds:10.1,noseContactSeconds:13},warnings:[],landingRolloutEvidence:ld12Fixture()} as FlightQuality;
@@ -175,7 +175,7 @@ it('LD-R30/34 requires current revision raw flare context and does not accept mi
 
 
 it('LD-R39/40 derives independent wheel impact brackets and rejects missing forces, nose recontact and pitch discontinuity',()=>{
- const {ld40Fixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40Fixture:()=>LandingRolloutEvidence};
+ const {ld40Fixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40Fixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-6';r.flightQuality!.landingRolloutEvidence=ld40Fixture();
  expect(qualifyRollout(r).status).toBe('pass');
  expect(r.flightQuality!.wheelContactLoads).toMatchObject({left:{clock:10,forceN:200000},right:{clock:10.1,forceN:200000},nose:{clock:13,forceN:30000}});
@@ -191,7 +191,7 @@ it('LD-R39/40 derives independent wheel impact brackets and rejects missing forc
 
 
 it('LD-R36/39 rejects absent raw geometry and independently captures observed post-contact peaks',()=>{
- const {ld40Fixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40Fixture:()=>LandingRolloutEvidence};
+ const {ld40Fixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40Fixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-6';r.flightQuality!.landingRolloutEvidence=ld40Fixture();
  const a=r.flightQuality!.landingRolloutEvidence!.samples,i=a.findIndex(s=>s.stage==='Rollout'&&s.wheels?.nose);
  a[i+1].wheelForceN![0]=47000;
@@ -204,7 +204,7 @@ it('LD-R36/39 rejects absent raw geometry and independently captures observed po
 
 
 it('LD-R41–45 independently rejects forged signed handles, unilateral deployment and renewed requests',()=>{
- const {ld45Fixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld45Fixture:()=>LandingRolloutEvidence};
+ const {ld45Fixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld45Fixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-7';r.flightQuality!.landingRolloutEvidence=ld45Fixture();
  expect(qualifyRollout(r).status).toBe('pass');
  const a=r.flightQuality!.landingRolloutEvidence!.samples;
@@ -218,7 +218,7 @@ it('LD-R41–45 independently rejects forged signed handles, unilateral deployme
 
 
 it('LD-R43/44/45 independently reviews paired raw thrust, source clocks and acknowledged demand',()=>{
- const {ld45DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld45DeepFixture:()=>LandingRolloutEvidence};
+ const {ld45DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld45DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-8';r.flightQuality!.landingRolloutEvidence=ld45DeepFixture();
  expect(qualifyRollout(r).status).toBe('pass');expect(r.flightQuality!.reverseThrustEvidence?.samples).toBeGreaterThan(100);
  const a=r.flightQuality!.landingRolloutEvidence!.samples,i=a.findIndex(s=>s.reverseDemand===.6);
@@ -233,7 +233,7 @@ it('LD-R43/44/45 independently reviews paired raw thrust, source clocks and ackn
 
 
 it('LD-R30/39 deep reviewer requires a stable measured reference and contact-window coverage',()=>{
- const {ld40DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
+ const {ld40DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-10';r.flightQuality!.landingRolloutEvidence=ld40DeepFixture();
  expect(qualifyRollout(r).status).toBe('pass');
  const a=r.flightQuality!.landingRolloutEvidence!.samples,i=a.findIndex(s=>s.stage==='Flare');
@@ -245,7 +245,7 @@ it('LD-R30/39 deep reviewer requires a stable measured reference and contact-win
 });
 
 it('recomputes full landing native source continuity and never substitutes request success for observations',()=>{
- const {ld40DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
+ const {ld40DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture();r.flightQuality!.landingControlRevision='flare-response-10';
  const e=ld40DeepFixture();e.revision='ld12-2';r.flightQuality!.landingRolloutEvidence=e;
  expect(qualifyRollout(r).status).toBe('pass');
@@ -325,7 +325,7 @@ it('aligns the observed one-command lag without excusing unmatched feedback or e
 });
 
 it('cross-checks touchdown station and separates rapid initial drop from nose impact',()=>{
- const {ld40DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
+ const {ld40DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture(),q=r.flightQuality!,e=ld40DeepFixture();
  q.landingControlRevision='flare-response-18';q.landingRolloutEvidence=e;
  e.revision='ld12-2';
@@ -356,7 +356,7 @@ it('cross-checks touchdown station and separates rapid initial drop from nose im
 });
 
 it('reviews native sink and longitudinal accuracy independently of the indicated sink and cached verdict',()=>{
- const {ld40DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
+ const {ld40DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture(),q=r.flightQuality!,e=ld40DeepFixture();
  q.landingControlRevision='flare-response-19';q.landingRolloutEvidence=e;e.revision='ld12-2';
  const index=e.samples.findIndex(x=>x.ground===1);
@@ -376,7 +376,7 @@ it('reviews native sink and longitudinal accuracy independently of the indicated
 });
 
 it('rejects silent motion fallback and discards stale coverage even for an otherwise complete touchdown',()=>{
- const {ld40DeepFixture}=require('../../../../scripts/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
+ const {ld40DeepFixture}=require('../../../../tools/qualification/fixtures/ld12-landing.cjs') as {ld40DeepFixture:()=>LandingRolloutEvidence};
  const r=fixture(),q=r.flightQuality!,e=ld40DeepFixture();
  r.surfaceMode='runway-to-pilot';
  q.landingControlRevision='flare-response-20';q.landingRolloutEvidence=e;e.revision='ld12-2';

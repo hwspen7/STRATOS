@@ -2,7 +2,7 @@ import { createReadStream, createWriteStream, mkdirSync, renameSync, unlinkSync,
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
 import { resolve } from 'node:path';
-import { settings } from '../configuration/settings';
+import { settings } from '../settings';
 import { randomUUID } from 'node:crypto';
 import { playerProfile, archiveCrcUpdate, archiveCrcHex, type PathReference, type ControlMonitor, type SimulatorStatus } from '@xplane/shared';
 
