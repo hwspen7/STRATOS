@@ -10,27 +10,27 @@
   <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-475569?style=flat-square" /></a>
 </p>
 
-**STRATOS** is a flight autonomy, avionics and engineering analysis platform for **X-Plane 12**. It combines autonomous mission execution with the stock Laminar Research Boeing 737-800, motion-based mobile flight control and a native interface for measuring aircraft response.
+**STRATOS** is a flight engineering platform for **X-Plane 12**. It flies autonomous missions with the stock Laminar Research Boeing 737-800 and supports manual flight through a smartphone. The desktop workstation provides mission planning, live avionics and engineering analysis.
 
-Closed-loop guidance, fault-tolerant control and coupled aircraft dynamics identification operate on the same native telemetry that supports performance calibration and independent flight qualification.
+A native plugin reports aircraft state and control readback. The flight agents use this feedback to guide the aircraft and adapt to measured faults. The same observations support coupled aircraft dynamics identification, performance calibration and independent flight qualification.
 
 ```mermaid
 flowchart LR
-    M(Mobile Cockpit) <-->|Manual control| S[Control server]
-    D(Desktop workspace) <-->|Mission and telemetry| S
-    A[Flight agents] <-->|Guidance & feedback| S
-    S <-->|Authenticated UDP| N[Native C++ plugin]
+    M(Mobile Cockpit) <-->|Control and telemetry| S[Control server]
+    D(Desktop workstation) <-->|Mission and status| S
+    A[Flight agents] <-->|Guidance loop| S
+    S <-->|UDP v7| N[Native plugin]
     N <-->|DataRefs| X(X-Plane 12)
-    S --> R[(Flight records)]
+    S --> R[(Flight archive)]
     R --> V[Engineering review]
     style S fill:#163755,stroke:#426d92,color:#fff
 ```
 
 ## Autonomous Flight & Guidance
 
-Deterministic flight agents coordinate mission execution from takeoff through runway handover. The mission planner uses runway geometry, supported published procedures and a directed airway graph, with altitude constraints, minimum off-route altitude checks and optional terrain screening against a digital elevation model (DEM). Aircraft performance models inform fuel budgets and alternate routing.
+Three flight agents share responsibility for the autonomous mission. **LiveSession** manages simulator ownership and validates feedback. **RouteExecution** sequences flight phases, loads the flight management system (FMS) and verifies autopilot mode capture. **RoutePilot** computes pitch, roll, yaw and thrust demands, with gain scheduling by airspeed, mass and flap configuration and rate-limited commands.
 
-The guidance system integrates lateral path tracking, vertical profile following and coordinated pitch/thrust control. Gain scheduling adapts control response to airspeed, aircraft mass and flap configuration. Verified flight management system (FMS) leg sequencing and autopilot mode capture govern transfers of control authority.
+The mission planner uses AIRAC-consistent data and runway geometry to resolve supported departure, arrival and approach procedures. Airway graph search respects altitude limits and minimum off-route altitudes (MORA). Published fixes retain their altitude and speed constraints, with optional digital elevation model (DEM) screening along the planned corridor. To fit the native 96-fix FMS capacity, route simplification preserves required waypoints and prioritizes large horizontal and vertical deviations. Mission review checks actual corridor traversal and waypoint passage against the plan.
 
 ```mermaid
 flowchart LR
@@ -46,35 +46,59 @@ flowchart LR
     style G fill:#163755,stroke:#426d92,color:#fff
 ```
 
-**Predictive landing control** estimates touchdown time, position and remaining stopping margin from measured descent dynamics and runway conditions. Independent wheel-contact and load observations distinguish touchdown, bounce and nose-wheel lowering. The rollout controller coordinates reverse thrust, spoilers and braking using measured ground deceleration. When an approach becomes unstable, autonomous recovery can initiate a go-around, rejoin the circuit or divert to an alternate runway screened for wind, fuel, aircraft health and stopping margin. Replacement routes require native FMS confirmation.
+The agents fly the route from takeoff through runway handover. Lateral guidance tracks the active leg, while vertical guidance coordinates pitch and thrust to follow the altitude and speed profile. On final, the controller applies crosswind corrections and uses descent rate and acceleration to predict touchdown time, position and stopping margin. Independent wheel-contact and strut-load measurements distinguish touchdown from bounce and guide nose-wheel lowering. During rollout, reverse thrust, spoilers and braking are coordinated using measured deceleration.
+
+If the approach becomes unstable, the controller initiates a go-around and can rejoin the circuit or divert. The recovery planner screens alternate runways for wind, aircraft health, fuel and stopping margin, then stages the new route in the FMS. Guidance switches only when native readback confirms the replacement route and active leg. Pilot handover requires verified wheel support, runway position and low ground speed.
 
 ## Fault-Tolerant Flight Control
 
-STRATOS combines **fault detection, isolation and control-law reconfiguration**. Triple-redundant air-data voting isolates a disagreeing airspeed or altitude source and detects common-mode anomalies. Online estimation of residual control authority compares actuator displacement and angular response against a local baseline. Confirmed degradation drives bounded gain adjustments, tighter flight-envelope limits or protective termination when required.
+Triple-redundant air-data voting compares pilot, copilot and standby readings of airspeed and barometric altitude to isolate a disagreeing instrument. Persistent faults remain latched across interruptions in telemetry. If the instruments share a bias, the simulator’s independent physics reference can invalidate the consensus.
 
-A shared catalog defines **409 candidate simulator failure selectors**, with injection based on flight phase, measured thresholds, geographic conditions or the confirmed effect of another failure. The systems interface audits 20 subsystem switch channels and 15 control registers, separating command readback from physical response across electrical, hydraulic, propulsion, fuel, pneumatic and ice-protection systems.
+The controller estimates residual control authority from surface deflection and angular acceleration. When both measurements confirm a partial loss, the control law adjusts gains within limits and restricts bank and climb. Degraded modes freeze integrators and request autopilot release. Loss of a required axis or trusted airspeed can force a protective stop.
+
+Fault scenarios use a shared catalog of **409 candidate simulator failure selectors**. Injection can occur at a flight phase, a measured threshold, a geographic location or after an earlier fault is confirmed or its effect is observed. System audits cover 20 subsystem switches and 15 control registers, separating command readback from the physical response of the aircraft.
 
 ## Aircraft Dynamics & Performance
 
-A **six-state coupled dynamics estimator** identifies the relationship between air-relative body velocities, angular rates and control inputs from native flight measurements. Time-weighted regression fits local dynamics across airspeed, mass and configuration regimes. Held-out observations evaluate whether nonlinear aileron–rudder and elevator–throttle interactions improve on the linear baseline.
+The **six-state coupled dynamics estimator** uses native flight measurements to fit local models of air-relative body velocities and angular rates. Time-weighted regression fits a response model for each airspeed, mass and configuration regime. Held-out observations determine whether nonlinear aileron–rudder and elevator–throttle interactions improve on the linear fit.
 
-The calibration framework screens control gains across independent flight datasets and stress-tests candidate responses within the observed operating envelope. Simulator gain trials require explicit enablement and restore baseline gains on abort. Performance modeling extends to mass and center-of-gravity effects, propulsion response, phase-specific fuel consumption and runway acceleration and deceleration.
+Gain screening selects candidates on training flights and tests the fixed selection on independent holdout flights. A candidate must improve response within the observed operating envelope before an explicitly enabled simulator trial. An abort restores the baseline gains.
+
+Performance calibration uses separate training and validation flights to fit models of thrust response, center-of-gravity and trim relationships, takeoff acceleration and landing deceleration. The fuel model integrates flow across taxi, climb, cruise, descent and approach and compares it with measured tank quantities. Mission planning budgets trip fuel, diversion and reserve separately.
 
 ## Mobile Flight Controller
 
-The browser-based **Mobile Cockpit** turns a smartphone into a wireless flight controller with a calibrated quaternion-based yoke. Landscape motion sensing provides continuous pitch and roll input, with soft-center response shaping for precise control.
+The **Mobile Cockpit** runs over HTTPS in the phone's browser. A calibrated quaternion yoke maps device rotation to pitch and roll. A static soft-center response curve provides fine control near neutral without time-based smoothing.
 
-The touch cockpit integrates a live primary flight display, forward and reverse thrust, rudder and ground steering, pitch trim, flaps, landing gear, speedbrake and wheel braking. HTTPS-based LAN pairing, native control-ownership checks and an interruption watchdog govern engagement and release.
+A live primary flight display sits between the throttle, with idle and reverse detents, and the touch controls. Rudder and ground steering share the cockpit with trim, flaps, speedbrake, brakes and landing gear.
+
+During throttle movement, the server retains the latest lever position within each 95 ms command interval. Idle bypasses the interval, and disarming clears pending requests. Pairing and arming are separate from native control ownership. A watchdog can pause the simulator if an armed controller stops sending input.
 
 ## Avionics & Flight Data
 
-The desktop workspace combines **Flight Deck, Dispatch, Avionics, Analytics, Recorder and Telemetry** in a shared operating environment. Primary instruments, flight-mode annunciations, engine indications, aircraft system topology and 2D/3D navigation views keep aircraft state and mission progress visible throughout flight.
+The desktop Flight Deck presents primary instruments, engine indications and 2D/3D navigation views. Avionics shows electrical, hydraulic, fuel, pneumatic and ice-protection system states. Inside X-Plane, the plugin calculates separate risk measures for handling, propulsion, aircraft systems and approach conditions. It recognizes flight phases and filters transient alerts before reporting them to the workstation.
 
-Analytics aligns **76 telemetry channels across 32 trend lanes** with extrema-preserving downsampling. The integrated recorder supports flight archives with CRC-32 integrity checks, synchronized event review, interval replay and JSON/CSV export. The Python reporting tool produces PDF and HTML engineering debriefs. Live ADS-B tracking and historical replay reconstruct irregular trajectories with shape-preserving Hermite interpolation and optional multi-altitude weather playback.
+Analytics aligns **76 telemetry channels across 32 trend lanes** and preserves extrema and gaps during downsampling. Recorder stores flight data in compressed archives with CRC-32 integrity checks for synchronized playback, event review and JSON/CSV export. The offline reporting tool produces PDF and HTML flight debriefs.
+
+Dispatch also supports live ADS-B synchronization and historical replay. EGM96 converts geometric altitude to mean sea level, while bounded dead reckoning and shape-preserving Hermite interpolation reconstruct the track from irregular reports. Historical weather replay includes wind at multiple altitude levels.
 
 ## Native Integration & Flight Qualification
 
-A NestJS server connects the React desktop and mobile workspaces to a native C++20 XPLM4 plugin. The plugin acquires aircraft state at up to **40 Hz**, using shared-secret authenticated UDP with sequence validation, command acknowledgements and independent sampling timestamps. Separate simulator, native and server clocks preserve feedback timing, while ownership guards and watchdogs govern control engagement, command delivery and release.
+The React workspace exchanges commands and telemetry with a NestJS server over WebSocket. The server's connection to the native C++20 XPLM4 plugin uses shared-secret authenticated UDP v7. The plugin publishes aircraft state at up to **40 Hz**. Simulator time drives control integration, the plugin's monotonic timestamp locates each observation in time, and server arrival time measures link freshness.
+
+```mermaid
+flowchart LR
+    C[Command history] --> V{"Accept frame?"}
+    T[Native sample] --> V
+    V -->|Valid| U[Update controls]
+    U --> X(X-Plane)
+    X --> T
+    V -->|Eligible gap| H[Observe or hold]
+    V -->|Unsafe| R[Stop & release]
+    style V fill:#163755,stroke:#426d92,color:#fff
+```
+
+Sequence checks and command acknowledgements establish feedback integrity. A bounded gap may permit observation without new commands or a stationary brake hold. Loss of authority requires a protective stop. The server waits for native release confirmation before reporting that pilot control has been restored.
 
 ```mermaid
 flowchart LR
@@ -91,7 +115,7 @@ flowchart LR
     style U fill:#725017,stroke:#b08337,color:#fff
 ```
 
-The qualification framework independently evaluates guidance, landing quality, aircraft systems, fault tolerance, performance and mission execution. It separates calibration, holdout and simulator trial datasets, reconstructs landing attempts from recorded measurements and verifies source revision and SHA-256 build digests. A positive integrated qualification requires all 18 prerequisite gates to pass. Missing evidence yields an unverified result, while measured violations take precedence and produce a failure.
+The qualification suite assigns recorded measurements to 14 flight-test roles and evaluates 18 prerequisite gates covering guidance, weather, aircraft systems, fault tolerance, performance and mission execution. Landing review separates successive attempts and checks impact loads, wheel sequence and rollout against the project's criteria. A pass requires all gates, matching source revision and SHA-256 build digests, and corresponding CI evidence. A measured violation results in failure, while incomplete evidence leaves qualification unverified.
 
 ## Getting Started
 
