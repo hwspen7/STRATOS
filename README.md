@@ -137,7 +137,7 @@ Simulator flight qualification evaluates mission execution, aircraft handling an
 Use Node.js 24 and pnpm 12. In PowerShell, run the following commands to start with simulator output disabled.
 
 ```powershell
-git clone --branch redesign/workspace-ui https://github.com/hwspen7/XMC-FlightOps.git
+git clone https://github.com/hwspen7/XMC-FlightOps.git
 cd XMC-FlightOps
 pnpm install
 Copy-Item .env.example .env
