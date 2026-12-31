@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/stratos-banner.svg" width="560" alt="STRATOS · Flight Autonomy, Avionics and X-Plane 12">
+  <img src=".github/assets/stratos-banner.svg" width="232" alt="STRATOS">
 </p>
 
 <p align="center">
@@ -10,223 +10,258 @@
   <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-475569?style=flat-square"></a>
 </p>
 
-**STRATOS** plans, flies and evaluates autonomous Boeing 737-800 missions in X-Plane 12. Its flight agents guide the stock Laminar Research aircraft from takeoff to runway handover. X-Plane computes the aircraft’s response to each control input, and STRATOS uses that response to correct the flight path and assess the result.
+**STRATOS** plans, flies and evaluates autonomous missions in X-Plane 12. Its flight agents guide the stock Laminar Research Boeing 737-800 from the takeoff roll through landing, then return control to the pilot for runway exit.
 
-A go-around illustrates how the system works. The controller detects an unstable approach, the route manager verifies the replacement flight plan, and the recorder preserves the sequence of decisions. After landing, an independent review reconstructs each approach attempt from simulator measurements. A completed mission can still fail its landing review.
+For each control input, STRATOS records what the controller requested, what X-Plane applied and how the aircraft responded. An engineer can use that record to investigate a loss of roll authority, reconstruct a diversion or explain why a touchdown at −180 ft/min failed the landing review.
 
-## Flight Architecture
+## The flight control loop
 
-The React workstation sends mission requests over WebSocket to a NestJS server. Flight control runs independently of the browser's rendering rate. Inside X-Plane, a C++20 plugin reads and writes DataRefs through the XPLM SDK, checks control ownership and reports which inputs it applied.
+The React workstation submits a mission over WebSocket. The NestJS server runs the guidance and control logic independently of the display refresh rate. Inside X-Plane, a C++20 plugin reads and writes DataRefs in the XPLM flight loop. The plugin exchanges sequenced commands and telemetry with the server over UDP using protocol v7 and a shared secret.
 
 ```mermaid
 flowchart LR
     D(Dispatch) --> A[Flight agents]
-    P[Route planner] --> A
-    A <--> B[Native bridge]
-    B <-->|UDP v7| N[XPLM plugin]
-    N <--> X(X-Plane 12)
-    B --> W(Flight Deck)
-    B --> R[(Recorder)]
-    style A fill:#163755,stroke:#426d92,color:#fff
+    A <-->|Control loop| B[Native bridge]
+    M(Mobile cockpit) -->|Armed input| B
+    B <-->|UDP v7| P[XPLM plugin]
+    P <-->|DataRefs| X(X-Plane 12)
+    B -->|Telemetry| W(Flight Deck)
+    B -->|Samples| R[(Recorder)]
+    style B fill:#163755,stroke:#426d92,color:#fff
 ```
 
-In **physics flight**, the agents follow a computed reference and correct deviations using measured aircraft response. The native bridge exchanges sequenced commands and telemetry over UDP with shared-secret authentication. Manual input from a paired device follows a separate arming and ownership path.
+### Flight agents
 
-**Track synchronization** follows live or historical ADS-B positions. STRATOS converts geometric heights to mean sea level using EGM96, limits dead reckoning when live updates stop and uses shape-preserving Hermite interpolation between irregular fixes. Archived flights are indexed in SQLite. Historical replay can reconstruct weather along the track, including winds at four levels. These tracks describe motion alone and cannot establish control effectiveness.
+Three deterministic components share the work. **LiveSession** owns the simulator connection for the mission and decides whether a new observation can advance the flight. **RouteExecution** sequences the flight phases, loads the flight management system (FMS) and coordinates transfers to the native autopilot. **RoutePilot** computes pitch, roll, yaw and thrust commands from the active leg and the measured aircraft state.
 
-## Autonomous Flight Agents
+During the takeoff roll, measured engine response and a mass-dependent rotation reference inform the decision to reject the takeoff or continue under asymmetric thrust. In flight, lateral guidance converts cross-track error into an intercept course. Vertical guidance coordinates pitch and thrust to track the altitude profile and airspeed. As the aircraft loses airspeed, the controller limits climb demand and raises the minimum throttle command.
 
-Three deterministic components divide responsibility for each control decision. `LiveSession` manages ownership and decides whether a native observation can advance the mission. `RouteExecution` coordinates flight phases, route loading and transfers of guidance authority. `RoutePilot` computes pitch, roll, yaw and thrust demands from the active route, aircraft state and available control authority.
+Gains vary with indicated airspeed, mass and flap position. The controller limits the rate and acceleration of target changes. Separate flap extension and retraction thresholds prevent small airspeed fluctuations from reversing flap commands on approach. The native autopilot takes over only after the requested mode captures.
 
-### From runway geometry to a flight plan
+### Feedback timing and command acknowledgement
 
-Dispatch resolves runway endpoints and displaced thresholds from installed scenery. For airway routes, the planner checks AIRAC cycle consistency and searches a directed graph by distance. It excludes segments outside their altitude bands or without minimum off-route altitude (MORA) coverage. Supported SID, STAR and approach procedures retain named fixes, transitions, altitude constraints and speed restrictions.
+The plugin publishes at most one sample every 25 ms (**40 Hz**). Simulator time drives control integration and phase timers. A monotonic timestamp in microseconds identifies when the plugin took each sample. The server uses arrival time to detect stale feedback.
 
-An explicitly selected procedure must resolve. In automatic mode the planner can fall back from published procedures to airways and then to generated geometry, recording the reason. A selected alternate receives its own route from the missed destination, including distances by flight phase.
-
-Terrain screening divides each route into segments of at most 500 m. For each segment, it scans every elevation grid point in the surrounding corridor and checks the lowest planned altitude against the highest terrain. This catches ridges between waypoints. Missing or invalid HGT elevations block screening for the affected route.
-
-The native flight management system (FMS) interface accepts **up to 96 fixes**. STRATOS reserves endpoints and mandatory procedure fixes, then splits the segment with the largest normalized horizontal or vertical error. This preserves features such as the top of descent even along a straight airway. The mission record binds the resulting geometry, navigation data, terrain checks and alternate plan to a common identifier.
-
-### Recovery and diversion
-
-The approach monitor accumulates time outside the flight envelope. A single good sample cannot erase a sustained deviation. Severe excursions trigger an immediate go-around, and the tolerance for smaller deviations tightens near the runway.
-
-Normal direct-feedback missions allow up to four recovery circuits when aircraft state and fuel permit. The recovery monitor considers other runways at the destination, the planned alternate and additional candidates. It screens for wind, runway geometry, stopping margin and fuel, excludes previously visited runways and checks terrain where configured.
+A timing regression test illustrates the difference. Two packets arrive 130 ms apart, but the plugin recorded the observations only 25 ms apart. Counting the network delay as time on the wheels would overstate contact duration by 105 ms.
 
 ```mermaid
 flowchart LR
-    A(Go-around) -->|Same runway| B[Rejoin circuit]
-    A -->|New route| C[Stage fixes]
-    B --> D(Approach)
-    C --> E{Readback}
-    E -->|Match| D
-    E -->|Conflict| F(Stop transfer)
-    style E fill:#163755,stroke:#426d92,color:#fff
-```
-
-A regression test replaces one three-fix arrival with another. The fix count alone cannot tell the two routes apart. STRATOS keeps the original plan active while it checks each replacement fix. Only a matching attempt identifier, completed transfer and expected active leg confirm the switch. A conflicting altitude constraint blocks managed vertical guidance.
-
-## Guidance, Navigation and Control
-
-The lateral loop regulates cross-track error, course intercept and runway alignment. Vertical guidance coordinates pitch and thrust against altitude, flight-path and airspeed errors. The controller schedules gains by indicated airspeed, aircraft mass and flap configuration, then limits the rate of change of its demands. The native autopilot must confirm mode capture before it takes authority.
-
-### Timing and feedback integrity
-
-Three clocks serve different purposes. Simulator time sets the integration interval. The plugin's monotonic microsecond timestamp identifies when it sampled the aircraft. Server arrival time measures freshness. Keeping them separate prevents network delay from advancing phase timers or adding fictitious wheel-contact time.
-
-```mermaid
-flowchart LR
-    S(Native frame) --> V[Verify feedback]
-    V -->|Valid| C[Update controls]
-    C --> X[X-Plane]
-    X -->|Measured response| S
-    V -->|Eligible gap| H[Observe or hold]
-    V -->|Authority lost| T[Stop and release]
+    S[Sample sequence] --> V{"Valid frame?"}
+    C[Command history] --> V
+    T[Clock and age] --> V
+    V -->|Yes| A[Advance control]
+    V -->|Gap| G{"Flight state"}
+    G -->|Moving| O[Observe only]
+    G -->|Stationary| H[Brake hold]
+    G -->|Unsafe| R[Stop and release]
     style V fill:#163755,stroke:#426d92,color:#fff
 ```
 
-The plugin publishes snapshots at least 25 ms apart, reaching **up to 40 Hz** when the simulator keeps pace. The server checks sequence continuity and matches acknowledgements to commands it sent. During an eligible gap it can observe a moving aircraft without issuing new commands or maintain a stationary brake hold. Unrecoverable feedback loss triggers protective termination. A native watchdog can request a simulator pause if armed manual input stops arriving.
+Under normal operation, the server flags a heartbeat older than 300 ms or a command acknowledgement older than 450 ms. It also checks that the acknowledgement refers to a command it actually sent. Only specific flight states permit a brief wait. Once that window closes, the session stops if it still cannot establish control authority.
 
-### Takeoff, flare and rollout
+### Mobile flight controls
 
-During the takeoff roll, STRATOS uses measured engine response and a mass-adjusted rotation reference to distinguish a rejected takeoff from continued flight under asymmetric thrust. On approach it blends runway-relative corrections with crosswind compensation. The flare controller adjusts pitch and thrust using measured sink rate, predicted contact time and estimated touchdown position.
+The **Mobile Cockpit** measures device rotation relative to a calibrated neutral orientation using quaternions. A soft center reduces sensitivity around neutral. Changing landscape orientation invalidates the calibration. Pairing, arming and control ownership are separate checks. Within each 95 ms throttle interval, the server keeps the newest request. Idle bypasses the queue, disarming clears it and a native watchdog can request a simulator pause if armed inputs stop arriving.
 
-STRATOS projects touchdown twice, once at the current descent rate and once using a short history of measured acceleration. It takes the smaller available stopping margin. The calculation reserves two seconds of travel and 180 m beyond the modeled braking distance. A wet or unknown surface reduces assumed deceleration by 25%.
+## Route planning and recovery
+
+**Dispatch** builds a mission from the departure and destination runways, cruise altitude and optional alternate. The planner resolves runway endpoints and displaced thresholds from installed scenery. It checks that the navigation data share an AIRAC cycle, then searches a directed airway graph by distance. Each leg must satisfy the airway altitude limits and minimum off-route altitude (MORA).
+
+Supported departures, arrivals and approaches retain their named fixes, transitions, speed restrictions and altitude constraints. An explicit procedure selection must resolve. In automatic mode, Dispatch shows how the planner resolved the route. `PROC + AWY` combines published procedures and airways, `AWY + SYNTH` uses generated terminal segments, and `SYNTHETIC` uses generated geometry. The plan records why a fallback was necessary.
+
+### Preserving a descent profile in 96 fixes
+
+A straight airway can contain a significant change in vertical profile. A simplifier that considers only lateral error could discard the top of descent. To fit the native **96-fix** limit, STRATOS reserves the endpoints and mandatory procedure fixes, then repeatedly splits the segment with the largest normalized horizontal or vertical error.
+
+Terrain screening works at a finer scale. It divides the route into segments no longer than 500 m and scans the elevation grid across the width of each corridor. The lowest planned altitude must clear the highest terrain in that area by the required margin. A ridge between fixes can therefore invalidate a route. Missing or invalid HGT elevations prevent a successful terrain check. The alternate has its own route and distance budget from the destination.
+
+The mission record ties the geometry, navigation data, terrain results and alternate to a common identifier. During flight, the execution audit records position, altitude and indicated airspeed as the aircraft crosses each required fix. It leaves a crossing unverified if feedback drops out or the route changes at that point.
+
+### Go-arounds and diversion
+
+The approach monitor accumulates time outside the tracking limits. A single good sample cannot erase a sustained deviation. The tolerance for moderate excursions tightens near the runway, and severe deviations trigger an immediate go-around.
+
+In normal direct-control missions, the aircraft can fly up to four recovery circuits if fuel and aircraft condition permit. The recovery monitor weighs wind, runway geometry, stopping margin and remaining fuel when screening other runways and diversion airports. It excludes previously visited runways from the search and checks terrain when configured.
 
 ```mermaid
 flowchart LR
-    L[Left main] --> M[Main gear support]
-    R[Right main] --> M
-    M -->|Stable| D[Derotation]
-    M -->|Unloaded| B[Bounce review]
-    D -->|Nose contact| G[Rollout control]
-    B -.->|Recontact| M
+    G(Go-around) -->|Rejoin| C[Same runway]
+    G -->|Divert| S[Runway selection]
+    S --> F[Upload fixes]
+    F --> V{FMS check}
+    C --> A(Next approach)
+    V -->|ID and leg match| A
+    V -->|Conflict| X(Abort transfer)
+    V -->|Next fix| F
+    style V fill:#163755,stroke:#426d92,color:#fff
+```
+
+In one regression test, a three-fix arrival replaces another three-fix arrival. Dispatch can show `3/3` before the first replacement fix arrives. STRATOS keeps the original plan active during upload, checks each acknowledgement in sequence and verifies the new attempt identifier and active leg before accepting the switch. The transfer times out after 20 seconds. If the FMS reports a conflicting altitude constraint, Dispatch shows **VNAV INHIBITED**.
+
+## Approach, touchdown and rollout
+
+On final, the controller tracks the runway centerline and the three-degree approach path. It uses runway elevation as the vertical reference so a rise in terrain beneath the aircraft cannot pull the commanded path upward. During decrab, a bounded crosswind correction supplements ground-track feedback.
+
+The flare controller estimates when and where the main wheels will touch. One projection holds the current descent rate constant. The other uses the observed acceleration trend for up to one second, then continues at the resulting descent rate. STRATOS computes the stopping margin at each projected touchdown point and uses the smaller available margin.
+
+```mermaid
+flowchart LR
+    D[Height and sink] --> C[Constant rate]
+    D --> T[Trend model]
+    A[Acceleration] --> T
+    C --> P[Touchdown points]
+    T --> P
+    L[Runway length] --> B[Braking budget]
+    F[Surface and mass] --> B
+    P --> M[Minimum margin]
+    B --> M
     style M fill:#163755,stroke:#426d92,color:#fff
 ```
 
-Independent wheel contact and strut-force samples distinguish first impact, sustained support, bounce and nose-wheel loading. After a qualified rollout, the offline reviewer compares earlier contact predictions with the observed touchdown and reports position and timing errors for that attempt.
+The stopping calculation reserves two seconds of travel and 180 m beyond the modeled braking distance. A wet or unknown surface reduces assumed deceleration by 25%. The predictor gives no credit for future deceleration before contact.
 
-Measured deceleration and remaining runway guide reverse thrust, spoilers and wheel braking. Normal pilot handover requires at least half a second of continuous readiness, with the aircraft on the runway at 15 kt or less, all three gear assemblies supporting the aircraft and the reversers stowed. Once the plugin confirms release, the pilot takes over for runway exit. Fault scenarios and gain trials use separate runway-stop criteria.
+Consider the landing model at 76,960 kg and 84 m/s on a 2,100 m runway. The nominal touchdown zone ends 700 m from the threshold. On a dry runway, the stopping calculation puts the latest touchdown **445 m** beyond the threshold. Changing only the surface to wet moves that limit to **10 m**, leaving almost no margin beyond the threshold. Both figures are rounded outputs of the simulator model.
 
-## Aircraft Systems and Fault Tolerance
+Wheel contact and strut loads distinguish an initial impact from sustained support. Once the mains carry the aircraft, the controller regulates pitch rate as the nose comes down. It monitors for a bounce and uses measured deceleration and remaining runway to coordinate reverse thrust, spoilers and wheel braking.
 
-### Sensor isolation and residual authority
+For normal **pilot handover**, all three gear assemblies must support the aircraft, ground speed must be at or below 15 kt and the reversers must be stowed. Position, motion and control checks must remain satisfied for half a second. The plugin then confirms release before the pilot takes over for runway exit. Fault scenarios and gain trials have separate stopping criteria.
 
-The air-data voter compares pilot, copilot and standby readings for indicated airspeed and barometric altitude. It uses the median when all three agree and the agreeing pair when one source diverges. A one-second persistent disagreement latches the isolated source out of the vote. Reinstatement requires five seconds of continuous agreement. A data gap resets the timers while preserving confirmed faults. The simulator reference can veto a common-mode error without acting as a fourth instrument.
+## Fault detection and control authority
 
-An aileron can still move as commanded while the aircraft loses much of its roll response. STRATOS fits surface displacement and angular acceleration separately against measured inputs, accounting for damping and attitude. It checks the fit on held-out samples and compares both responses with a local baseline. Only an observed partial loss can increase the corresponding gain, with a bounded rate and magnitude.
+A pitot fault and a loss of roll authority call for different responses. In the first case the controller needs a trustworthy airspeed estimate. In the second it needs to know how much of the commanded roll acceleration the aircraft can still produce.
+
+**Air data.** STRATOS compares pilot, copilot and standby readings for indicated airspeed and barometric altitude. With three agreeing sources it uses the median. With one clear outlier it averages the agreeing pair. One second of persistent disagreement excludes the suspect source until all three agree for five continuous seconds. A data gap resets the timers and preserves confirmed faults. If all three instruments share a bias, the simulator’s independent physics reference can invalidate the consensus. It never supplies a replacement reading.
+
+**Control effectiveness.** The estimator fits two responses to measured inputs, one for surface deflection and one for angular acceleration. After accounting for damping and attitude, it checks each fit on held-out samples and compares it with a local baseline. If the aileron moves normally but roll acceleration collapses, the estimates disagree. The controller permits a bounded gain increase only when both estimates repeatedly indicate a partial loss.
 
 ```mermaid
 flowchart LR
-    A[Air data] --> V[Sensor voting]
-    V --> F[Fault controller]
-    H[Aircraft health] --> F
-    R[Axis response] --> F
-    F --> N[Normal control]
-    F --> S[Sensor degraded]
-    F --> L[Limited control]
-    F --> X[Stop required]
-    style F fill:#163755,stroke:#426d92,color:#fff
+    I[Air data] --> V[Vote and isolate]
+    A[Surface travel] --> E[Axis response]
+    R[Body rates] --> E
+    V --> L{Control law}
+    E --> L
+    H[System health] --> L
+    L --> N[Normal]
+    L --> D[Sensor degraded]
+    L --> B[Limited authority]
+    L --> S[Stop required]
+    style L fill:#163755,stroke:#426d92,color:#fff
 ```
 
-Degraded operation narrows bank and climb limits, freezes integrators and requests autopilot release. Envelope reductions take effect immediately. Expansion is gradual after sustained recovery. Loss of a required axis or of trusted airspeed consensus in flight can latch a stop request.
+Degraded modes restrict bank and climb, freeze integrators and request autopilot release. Restrictions take effect immediately. The controller restores the envelope gradually after sustained recovery. Loss of a required control axis or of reliable airspeed consensus in flight can latch a stop request.
 
-### Fault injection and subsystem readback
+### From a fault request to an observed effect
 
-The shared catalog defines **409 candidate simulator failure selectors**. The TypeScript server and C++ plugin check catalog identity before extended writes. Scenarios can trigger at one of 11 flight stages, on measured thresholds, inside a geographic region or after another failure has been confirmed or produced a response. Runtime availability and recovery capability depend on the aircraft and scenario.
+The server and plugin check that they share the same catalog of **409 candidate X-Plane failure selectors**. Actual availability depends on the aircraft and simulator. A scenario can trigger on one of 11 flight stages, a measured threshold, entry into a geographic region or the confirmed effect of an earlier failure.
 
-The native interface audits **20 subsystem switch channels** across electrical power, hydraulics, fuel pumps, bleed air, packs and ice protection. Another **15 control registers** cover flight controls, thrust, braking, configuration and exterior lights. A generator switch can match its request while the bus voltage remains low. STRATOS records both observations. Unavailable or inhibited requests receive separate status.
+The **12-case fault-tolerance review** covers a normal flight, six pitot and static faults, partial losses on three axes and two cases involving loss of consensus or authority. For a pilot-side pitot fault, the reviewer looks for simulator confirmation, an independent change in the signal, isolation of the correct source, a transition to degraded control and a qualified landing. Isolating a second, healthy source fails the case.
 
-## Flight Dynamics and Performance
+STRATOS also audits **20 subsystem switches** and **15 control registers**. For example, a generator switch can close while the bus remains unpowered. The audit records switch position and bus voltage separately. Hydraulic pressure, fuel pumps, bleed air, packs and ice protection have corresponding indications. The audit distinguishes an inhibited request from an unavailable control.
 
-### Local system identification
+## Identifying aircraft dynamics from flight data
 
-STRATOS groups observations by airspeed, mass and configuration. It excludes gear and flap transitions, discontinuous samples and intervals under native autopilot control. Scalar fits estimate angular response on each axis. A coupled model estimates the derivatives of three air-relative body velocities and three angular rates.
+STRATOS groups samples by airspeed, mass and configuration. A clean aircraft at 210 kt and 66 tonnes belongs to the `clean/180-250/60-72t` regime. Gear and flap transitions, discontinuities and periods under native autopilot control are excluded. The estimator reconstructs air-relative body velocities from true airspeed, angle of attack and sideslip, then pairs them with roll, pitch and yaw rates.
 
 $$
 \mathbf{x} = [u,v,w,p,q,r]^{\mathsf T}, \qquad
 \dot{\mathbf{x}} \approx W\,\Phi(\mathbf{x},\boldsymbol{\delta},\theta,\varphi)
 $$
 
-The feature vector combines scaled state, measured controls and attitude. Time-weighted regression fits a linear baseline and a second model with aileron-rudder and elevator-throttle interactions. The coefficients describe local closed-loop behavior within the sampled regime.
+The estimator fits all six derivatives by time-weighted least squares. A linear model uses the scaled states, measured controls and attitude. A second model adds aileron–rudder and elevator–throttle interactions. Both describe local closed-loop behavior within the range of data recorded in that regime.
+
+Every fourth five-second block is held out. The estimator rejects poorly conditioned fits and compares the two models on the reserved blocks. For each derivative it divides the interaction model’s root mean square error by the linear model’s error. The interaction model is preferred only when the mean ratio is below 0.90 and no individual ratio exceeds 1.05.
+
+### Selecting and testing control gains
+
+Gain screening uses at least three training flights and two independent holdout flights per regime. Eligible interaction models must achieve a validation $R^2$ of at least 0.80 on every derivative.
 
 ```mermaid
 flowchart LR
-    A[(Flight samples)] --> B[Training blocks]
-    B --> L[Linear fit]
-    B --> N[Interaction fit]
-    L --> V[Compare errors]
-    N --> V
-    A -.-> H[Held-out blocks]
-    H --> V
-    style V fill:#163755,stroke:#426d92,color:#fff
+    T[Training flights] --> S{Cost reduction}
+    S -->|At least 5%| F[Freeze gains]
+    H[Holdout flights] --> V{Validation}
+    F --> V
+    V -->|Pass| C[Trial candidate]
+    V -->|Fail| R[Reject]
+    S -->|Below 5%| B[Keep baseline]
+    style F fill:#163755,stroke:#426d92,color:#fff
 ```
 
-The estimator rejects poorly conditioned fits and holds out every fourth five-second block. For each output it divides the interaction model's root mean square error by the linear baseline's error. STRATOS selects the interaction model only if the mean ratio is below 0.90 and no individual ratio exceeds 1.05.
+For each model, the search evaluates nine pairs of proportional and derivative gain multipliers against 12 pitch and bank disturbance cases. Each simulation lasts 20 seconds. The score penalizes tracking error, angular rates and control effort. A trajectory that leaves the observed range of any predictor disqualifies the candidate.
 
-### Control-law calibration
+The selected gains must reduce worst-case cost by at least 5% on the training set and again on the holdout set. No individual holdout may regress by more than 5%. A failed validation ends the evaluation without a second search.
 
-Gain screening adds a separate test across flights. The coupled screening process selects candidates on at least three training sessions, freezes the choice, then compares it with the baseline on at least two independent holdout sessions. A failed holdout ends that evaluation.
+A simulator trial requires explicit enablement and a matching build. After ten continuous seconds in the selected clean-flight regime, the controller gradually applies the trial gains. An abort restores the baseline and locks out further activation for that trial. The final review compares a separate pair of baseline and trial flights.
 
-A simulator trial requires explicit enablement and a profile matching the runtime build. The aircraft must spend ten continuous seconds in the selected clean configuration and flight regime before the controller gradually applies the trial gains. An abort restores the baseline and prevents reactivation during that trial. Independent review compares the baseline and trial flights before any decision to adopt a change.
+### Aircraft performance and fuel
 
-### Performance, fuel and runway margins
+The performance model distinguishes current mass measurements, last valid readings and nominal assumptions. Separate calibration and validation flights test thrust response, the relationship between center of gravity and elevator trim, takeoff acceleration and landing deceleration across runway conditions.
 
-The performance model distinguishes measured mass, last-valid readings and nominal assumptions. Separate calibration and validation flights test thrust response, center-of-gravity and trim relationships, takeoff roll and landing deceleration under different runway conditions. Handling review checks wind disturbances against angular rates, normal load and actuator slew.
+The fuel model integrates measured flow through taxi, climb, cruise, descent and approach. It identifies phases that still use assumed rates and budgets contingency, diversion and reserve separately. Missing alternate distance leaves the total requirement unverified. Changes in recorded tank quantity provide an independent check on the integrated flow.
 
-Fuel planning integrates measured flow during taxi, climb, cruise, descent and approach. It records which phases still rely on assumed rates and budgets contingency, diversion and reserve separately. Missing alternate distance leaves the total requirement unverified. Recorded tank changes provide an independent check on integrated fuel flow.
+## Flight instruments and data analysis
 
-## Avionics and Flight Data
+In **Dispatch**, follow cross-track error, vertical deviation, target airspeed and the active FMS leg alongside the guidance modes. **Flight Deck** combines primary flight instruments, engine indications and 2D or 3D navigation views.
 
-### Operations workstation
+If an airspeed discrepancy appears, inspect the individual sources in **Avionics** and check packet timing in **Telemetry**. In **Analytics**, a shared cursor aligns 76 channels across 32 plot lanes grouped by unit. The operator can compare pitch demand, engine N1, sink rate and normal load at the same instant. Downsampling preserves extrema and gaps, so a short load spike remains visible when viewing the entire approach.
 
-Start a mission in **Dispatch** and follow it on **Flight Deck** through the primary instruments, flight-mode annunciations, engine indications and 2D or 3D navigation views. If an airspeed discrepancy develops, **Avionics** shows the instrument sources and system topology. **Telemetry** exposes packet timing and raw measurements so an operator can check for a simultaneous data gap.
+The plugin filters transient alerts and computes phase changes, event counts, airspeed and altitude trends, and RMS bank angle inside X-Plane. Six performance plots cover the flight envelope, airspeed relationships, engine symmetry, exhaust temperature and wind effects.
 
-The plugin evaluates handling, propulsion, aircraft systems and approach conditions on the simulator side. It tracks the flight phase, filters transient alerts and reports event counts, airspeed and altitude trends, and RMS bank angle. **Analytics** aligns 76 trend channels across 32 plot lanes grouped by unit. A shared cursor links pitch command, sink rate, engine N1 and normal load at the same instant. Downsampling preserves extrema and gaps. Six performance views cover the flight envelope, airspeed relationships, engine symmetry, exhaust temperature and wind effects.
+### Recording and replay
 
-### Mobile flight controls
+**Recorder** supports interval playback, event review, local storage and JSON or CSV export. The acquisition service writes a manifest, timestamped samples and a closing record to `.xmc.jsonl` or `.xmc.jsonl.gz`. It distinguishes packet loss from a simulator pause and closes the recording if the native clock moves backward. Import checks the schema, sample count and CRC-32 checksum when present.
 
-The **Mobile Cockpit** uses quaternions to measure device rotation from a calibrated neutral position. A soft-center curve maps rotation into pitch and roll, and changing landscape orientation invalidates the calibration. The server retains the latest throttle request within each 95 ms command interval. Idle bypasses the queue, and disarming clears pending requests. Pairing, arming and control ownership are separate checks.
+A recording can support playback even when its timing rules out spectral analysis. The analysis checks sample spacing before computing a spectrum. It measures command lag and step response, fits second-order ARX models to angular rates and compares flights with matched commands. In a regression test with a known roll input, the analysis recovers 10% overshoot and a 50 ms rise time.
 
-### Recording, replay and response analysis
+**ADS-B replay** reconstructs a trajectory from position reports. STRATOS converts geometric heights to mean sea level using EGM96, bounds dead reckoning for live tracks and uses shape-preserving Hermite interpolation between irregular fixes. A SQLite catalog indexes historical flights. Replay can reconstruct weather along the route, including wind at four levels. Estimated aircraft systems are labeled separately because a position track alone cannot identify control inputs.
 
-The acquisition service streams `.xmc.jsonl` or `.xmc.jsonl.gz` packages with a manifest, timestamped samples and a closing record. It distinguishes lost packets from samples skipped during a pause and closes the current recording if the native clock regresses. **Recorder** validates the schema, sample count and available CRC-32 checksum during import. It supports interval playback, event review, local storage and JSON or CSV export.
+## Flight-test review
 
-Two regression cases illustrate why source timing matters. A synthetic event spans 25 ms on the plugin clock even though its packets arrive 130 ms apart. A separate roll-command test recovers 10% overshoot and a 50 ms rise time from a known input step. The analysis tests also cover command-to-response lag, power spectra, second-order ARX models of angular response and comparisons between flights with matched commands. Irregular sampling can invalidate a spectrum even when the track remains suitable for playback.
+### Touchdown load and landing quality
 
-## Verification and Validation
+The last-flight report shows **TD SINK** and **TD LOAD** side by side. In the Shenzhen regression test, the only change to a passing test flight is a touchdown load of 1.630 g taken from a simulator recording. The vertical speed stays at −180 ft/min. The aircraft completes the route, but the impact exceeds the project’s 1.5 g limit.
 
-### Landing quality
+| Change to the test flight | Landing verdict | Decisive observation |
+| --- | --- | --- |
+| None | **PASS** | −180 ft/min, 1.200 g and a valid wheel sequence |
+| Substitute the Shenzhen impact | **FAIL** | 1.630 g at touchdown |
+| Record one main-wheel bounce | **FAIL** | Main gear loses contact after touchdown |
+| Remove the phase history | **UNVERIFIED** | Final approach, flare and rollout coverage cannot be established |
 
-After a go-around, the landing review separates attempts only when the recorded recovery decision falls between them in both simulator time and frame sequence. It then reconstructs wheel contact and checks impact loads, attitude, derotation and rollout.
+After a go-around, the reviewer separates attempts only when the recorded decision falls between observations in both simulator time and frame sequence. It checks the aircraft’s actual path through the recovery circuit, then reconstructs wheel contact, impact loads, attitude, nose lowering and rollout for the final approach.
 
-The **Shenzhen regression case** substitutes a simulated touchdown load of **1.630 g** into a passing test fixture. The fixture’s vertical speed stays at −180 ft/min, within the project’s touchdown band. The normal load exceeds the project’s 1.5 g limit, so the landing fails. The three cases below hold route completion constant and vary the landing evidence.
+After a qualified rollout, the reviewer compares each model’s forecasts from the final eight seconds with the time and position of main-wheel contact.
+
+### Qualification across flights
+
+The weather review uses runway-relative wind measurements to verify coverage of calm conditions, crosswinds from both sides, headwind, tailwind and recovery from a disturbance. For the recovery to count, the record must show at least three seconds of positive climb, no ground contact and continuous observations through the return to final.
 
 ```mermaid
 flowchart LR
-    R(Route complete) --> A[All criteria met]
-    R --> B[Main gear bounces]
-    R --> C[Phase data missing]
-    A --> P[PASS]
-    B --> F[FAIL]
-    C --> U[UNVERIFIED]
-    style P fill:#135c4d,stroke:#40937e,color:#fff
-    style F fill:#8e343c,stroke:#bc6670,color:#fff
+    F[(Flight reports)] --> R[14 test roles]
+    R --> G[18 verdicts]
+    M[Build manifest] --> I[Release checks]
+    P[Installed files] --> I
+    I --> Q{QA-02}
+    G --> Q
+    C[CI records] --> Q
+    Q --> A[PASS]
+    Q --> B[FAIL]
+    Q --> U[UNVERIFIED]
+    style A fill:#135c4d,stroke:#40937e,color:#fff
+    style B fill:#8e343c,stroke:#bc6670,color:#fff
     style U fill:#725017,stroke:#b08337,color:#fff
+    style Q fill:#163755,stroke:#426d92,color:#fff
 ```
 
-### Flight-test campaign
+The review checks that training and holdout sessions are independent and that the gain trial matches the screened candidate. It verifies the source revision and SHA-256 file digests against the application bundles and installed plugin, then checks CI and publication records for that revision.
 
-The weather review derives headwind and crosswind components from measured wind relative to the runway. It requires coverage of calm conditions, crosswinds from both sides, headwind, tailwind and disturbance recovery. A recovery flight must show a continuous record through the return to final, with at least three seconds of positive climb and no ground contact during recovery.
+Flight control, aircraft systems, fault tolerance, performance, mission execution and landing quality supply 18 prerequisite verdicts. **QA-02** is the nineteenth and final decision. Any measured failure takes precedence. A pass requires every prerequisite and a complete, consistent set of records.
 
-The integrated review assigns evidence to **14 flight-test roles**, keeping calibration data, independent holdouts, baseline flights and gain trials distinct. Release checks compare the source revision and SHA-256 file digests in the build manifest against the application bundles and installed plugin. The mission audit also checks actual position against the screened corridor and verifies passage through required fixes.
+### Software verification
 
-The flight-control, systems, fault-tolerance, performance, mission and landing reviews supply **18 prerequisite verdicts**. The final gate, `QA-02`, brings the total to **19**. A measured violation takes precedence over incomplete evidence. Missing reports or mismatched builds block a pass.
-
-### Reproducible software checks
-
-At revision `03101ba`, **853 application tests** passed on Linux across 84 files (163 web and 690 server), along with 12 integrated review tests and nine native C++ test executables. The release preflight self-test, installer test and two Python reporting tests also passed. These results cover software behavior. Simulator qualification requires a separate campaign of recorded X-Plane flights.
+At revision `03101ba`, the Linux test run passed **853 application tests** (163 web and 690 server), 12 integrated review tests and nine native C++ test executables. The release preflight, installer test and two Python reporting tests also passed. Simulator qualification requires a separate campaign of recorded X-Plane flights.
 
 After building the application, run the following 25 tests to reproduce the landing, recovery and gain-screening cases without X-Plane.
 
@@ -234,7 +269,7 @@ After building the application, run the following 25 tests to reproduce the land
 pnpm --filter @xplane/server test src/live-flight/landing-qualification.test.ts src/live-flight/recovery-flight-evidence.test.ts src/live-flight/coupled-screening.test.ts
 ```
 
-## Getting Started
+## Getting started
 
 ### Run the workstation locally
 
@@ -301,7 +336,7 @@ python analysis/flight_report.py xplane-flight-record.json --output flight-repor
 
 </details>
 
-## License and Scope
+## License and scope
 
 Copyright © 2026 Spencer Qin. Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE).
 

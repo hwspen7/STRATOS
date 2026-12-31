@@ -1,44 +1,37 @@
-﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 112" width="560" height="112" role="img" aria-label="STRATOS Flight Autonomy &amp; Avionics Operations">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="560" y2="112" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#090a0c"/>
-      <stop offset="55%" stop-color="#0c0e13"/>
-      <stop offset="100%" stop-color="#090a0c"/>
-    </linearGradient>
-    <linearGradient id="border-glow" x1="0" y1="0" x2="560" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.12"/>
-      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.55"/>
-      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.12"/>
-    </linearGradient>
-    <linearGradient id="stratos-f117-l" x1="20" y1="2" x2="6" y2="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#94a3b8"/>
-    </linearGradient>
-    <linearGradient id="stratos-f117-r" x1="20" y1="2" x2="34" y2="30" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#64748b"/>
-      <stop offset="100%" stop-color="#1e2430"/>
-    </linearGradient>
-    <linearGradient id="stratos-f117-tail" x1="20" y1="22" x2="20" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#e2e8f0"/>
-      <stop offset="100%" stop-color="#64748b"/>
-    </linearGradient>
-    <linearGradient id="stratos-f117-arc" x1="3" y1="26" x2="37" y2="9" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
-      <stop offset="32%" stop-color="#38bdf8" stop-opacity="0.95"/>
-      <stop offset="62%" stop-color="#38bdf8" stop-opacity="0.98"/>
-      <stop offset="86%" stop-color="#bae6fd" stop-opacity="0.88"/>
-      <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="558" height="110" rx="14" fill="url(#bg)" stroke="url(#border-glow)" stroke-width="1.2"/>
-  <line x1="28" y1="92" x2="532" y2="92" stroke="#38bdf8" stroke-opacity="0.16" stroke-width="1"/>
-  <g transform="translate(36, 18) scale(1.95)">
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="144" viewBox="0 0 116 72" role="img" aria-labelledby="name">
+  <title id="name">STRATOS</title>
+  <style>
+    text { fill: #192535 }
+    @media (prefers-color-scheme: dark) { text { fill: #f1f5f9 } }
+  </style>
+  <!-- Desktop sidebar artwork from apps/web/src/App.tsx -->
+  <svg x="39" y="4" viewBox="0 0 40 36" width="38" height="34" fill="none">
+    <defs>
+      <linearGradient id="stratos-f117-l" x1="20" y1="2" x2="6" y2="30" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </linearGradient>
+      <linearGradient id="stratos-f117-r" x1="20" y1="2" x2="34" y2="30" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#64748b"/>
+        <stop offset="100%" stop-color="#1e2430"/>
+      </linearGradient>
+      <linearGradient id="stratos-f117-tail" x1="20" y1="22" x2="20" y2="34" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#e2e8f0"/>
+        <stop offset="100%" stop-color="#64748b"/>
+      </linearGradient>
+      <linearGradient id="stratos-f117-arc" x1="3" y1="26" x2="37" y2="9" gradientUnits="userSpaceOnUse">
+        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+        <stop offset="32%" stop-color="#38bdf8" stop-opacity="0.95"/>
+        <stop offset="62%" stop-color="#38bdf8" stop-opacity="0.98"/>
+        <stop offset="86%" stop-color="#bae6fd" stop-opacity="0.88"/>
+        <stop offset="100%" stop-color="#bae6fd" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
     <path d="M19.1 2.2L4.5 29.8L17.9 23.6L19.1 2.2Z" fill="url(#stratos-f117-l)"/>
     <path d="M20.9 2.2L35.5 29.8L22.1 23.6L20.9 2.2Z" fill="url(#stratos-f117-r)"/>
     <path d="M20 23.2L15.2 33.4L20 29.8L24.8 33.4L20 23.2Z" fill="url(#stratos-f117-tail)"/>
-    <path d="M3.5 24.8C11.2 18.6 22.4 13.0 36.2 9.4" fill="none" stroke="url(#stratos-f117-arc)" stroke-width="2.0" stroke-linecap="round"/>
+    <path d="M3.5 24.8C11.2 18.6 22.4 13.0 36.2 9.4" stroke="url(#stratos-f117-arc)" stroke-width="2.0" stroke-linecap="round"/>
     <circle cx="26.8" cy="12.6" r="2.2" fill="#7dd3fc"/>
-  </g>
-  <text x="134" y="54" fill="#f1f5f9" font-family="ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="10">STRATOS</text>
-  <text x="136" y="77" fill="#7dd3fc" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="2.2">FLIGHT AUTONOMY · AVIONICS · X-PLANE 12</text>
+  </svg>
+  <text x="59.96" y="59.5" text-anchor="middle" font-family="'JetBrains Mono', 'IBM Plex Sans', monospace" font-weight="700" font-size="14" letter-spacing="3.92">STRATOS</text>
 </svg>
