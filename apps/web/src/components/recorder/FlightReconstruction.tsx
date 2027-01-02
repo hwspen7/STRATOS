@@ -4,8 +4,8 @@ import { FlightScene3D } from './FlightScene3D';
 import { AviationChart } from '../flight-deck/AviationChart';
 import { AttitudeModel3D } from '../flight-deck/AttitudeModel3D';
 const EngineeringReview=lazy(()=>import('./EngineeringReview').then(m=>({default:m.EngineeringReview})));
-import { isDriven, controlMetrics, displacement, distance, finite, flightEvents, importFlightFile, sourceTimedWindow, runwayRoll, contactSequence, signalQuality, importAirportRunways, matchRunway, contactDetails, dataQuality, type AirportRunway, phase, spectrum, observedLag, runwayPosition, stepTracking, responseSpectrum, rotationCandidate, type Runway, type FlightPackage, type FlightSample } from '../../telemetry/flightPackage';
-import '../../styles/flight-reconstruction.css';
+import { isDriven, controlMetrics, displacement, distance, finite, flightEvents, importFlightFile, sourceTimedWindow, runwayRoll, contactSequence, signalQuality, importAirportRunways, matchRunway, contactDetails, dataQuality, type AirportRunway, phase, spectrum, observedLag, runwayPosition, stepTracking, responseSpectrum, rotationCandidate, type Runway, type FlightPackage, type FlightSample } from '../../telemetry/recording/flightPackage';
+import '../../styles/recorder/flight-reconstruction.css';
 const FlightStudies=lazy(()=>import('./FlightStudies').then(m=>({default:m.FlightStudies})));
 
 const fmt=(v:unknown,d=1)=>finite(v)?v.toFixed(d):'—';

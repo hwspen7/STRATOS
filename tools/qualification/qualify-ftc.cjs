@@ -1,6 +1,7 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 const fs=require('node:fs');
-const {qualifyFtcMatrix}=require('../../runtime/apps/server/dist/live-flight/ftc-qualification.js');
+const {qualifyFtcMatrix}=loadRuntimeFlightModule('ftc-qualification');
 try{
  const files=process.argv.slice(2);if(!files.length)throw Error('Usage: node tools/qualification/qualify-ftc.cjs normal.json fault1.json [...]');
  const reports=files.map(p=>{if(fs.statSync(p).size>32*1024*1024)throw Error('Report exceeds limit');return JSON.parse(fs.readFileSync(p,'utf8'));});

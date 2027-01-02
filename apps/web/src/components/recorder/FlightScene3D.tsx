@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { displacement, finite, type FlightSample } from '../../telemetry/flightPackage';
+import { displacement, finite, type FlightSample } from '../../telemetry/recording/flightPackage';
 
 type V=[number,number,number];
 type Model={route:Float32Array; ground:Float32Array; position:(p:FlightSample)=>V|null; span:number};

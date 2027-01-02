@@ -1,6 +1,7 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 const fs=require('node:fs');
-const {weatherMatrix}=require('../../runtime/apps/server/dist/live-flight/weather-audit.js');
+const {weatherMatrix}=loadRuntimeFlightModule('weather-audit');
 const {review}=require('./qualify-actual-flight.cjs');
 try{
  const args=process.argv.slice(2);if(!args.length)throw Error('Usage: node tools/qualification/qualify-weather.cjs <flight-report.json> [...]');

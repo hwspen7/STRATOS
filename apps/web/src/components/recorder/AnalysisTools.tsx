@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, useId } from 'react';
-import { analyzeSignals, labDefaults, type LabConfig, type LabResult } from '../../telemetry/engineeringLab';
-import { airportEvents, navigation, parseFms, type Plan } from '../../telemetry/navigationStudy';
+import { analyzeSignals, labDefaults, type LabConfig, type LabResult } from '../../telemetry/analytics/engineeringLab';
+import { airportEvents, navigation, parseFms, type Plan } from '../../telemetry/navigation/navigationStudy';
 import {
   displacement,
   finite,
@@ -8,7 +8,7 @@ import {
   importAirportRunways,
   type FlightPackage,
   type AirportRunway,
-} from '../../telemetry/flightPackage';
+} from '../../telemetry/recording/flightPackage';
 import './analysisTools.css';
 
 const fmt = (n?: number | null, d = 2) =>

@@ -1,8 +1,8 @@
 // Offline geometry check. This does not simulate or certify a landing.
 const { DatabaseSync } = require('node:sqlite');
 const { join } = require('node:path');
-const { Catalog } = require('../../apps/server/dist/live-flight/catalog');
-const { FlightRoute } = require('../../apps/server/dist/live-flight/route');
+const { Catalog } = require('../../apps/server/dist/live-flight/traffic/catalog');
+const { FlightRoute } = require('../../apps/server/dist/live-flight/guidance/route');
 const folder = process.env.XMC_HISTORY_DIR || join(__dirname, '../../flight-history');
 const db = new DatabaseSync(join(folder, 'catalog.sqlite'), { readOnly: true });
 const cat = new Catalog(folder);

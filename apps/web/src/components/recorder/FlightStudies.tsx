@@ -1,12 +1,12 @@
-import { isDriven } from '../../telemetry/flightPackage';
+import { isDriven } from '../../telemetry/recording/flightPackage';
 import { Lab, Navigation, type AirportTools } from './AnalysisTools';
 import { useState, useMemo, memo, useEffect } from 'react';
-import { study, settings, panels, type Track, type Options, type Study } from '../../telemetry/flightStudy';
-import { baseline, compareHistory, report, studyCsv, type Comparison } from '../../telemetry/studyReport';
-import { compareReviews, reviewFlight, type RunwayRef } from '../../telemetry/engineering';
-import { finite, importFlightFile, type FlightPackage } from '../../telemetry/flightPackage';
-import { compareRoutes } from '../../telemetry/routeComparison';
-import '../../styles/studies.css';
+import { study, settings, panels, type Track, type Options, type Study } from '../../telemetry/analytics/flightStudy';
+import { baseline, compareHistory, report, studyCsv, type Comparison } from '../../telemetry/analytics/studyReport';
+import { compareReviews, reviewFlight, type RunwayRef } from '../../telemetry/analytics/engineering';
+import { finite, importFlightFile, type FlightPackage } from '../../telemetry/recording/flightPackage';
+import { compareRoutes } from '../../telemetry/navigation/routeComparison';
+import '../../styles/recorder/studies.css';
 
 const fmt = (x: number | null | undefined, d = 2) =>
   finite(x) ? x.toLocaleString('en-US', { maximumFractionDigits: d }) : '—';

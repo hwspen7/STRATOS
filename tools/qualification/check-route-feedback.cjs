@@ -3,12 +3,12 @@
 // roll. It ignores terrain, trim, systems logic and real aircraft performance.
 // The plant reads controls only. No simulator connection or flight path writes.
 const { spawnSync } = require('node:child_process');
-const { FlightAudit } = require('../../apps/server/dist/live-flight/evidence');
+const { FlightAudit } = require('../../apps/server/dist/live-flight/qualification/evidence');
 const { encodeRoute } = require('../../apps/server/dist/native/native-protocol');
 const { join } = require('node:path');
 const folder = process.env.XMC_HISTORY_DIR || join(__dirname, '../../flight-history');
-const { RoutePilot, station, offset } = require('../../apps/server/dist/live-flight/route');
-const { Catalog } = require('../../apps/server/dist/live-flight/catalog');
+const { RoutePilot, station, offset } = require('../../apps/server/dist/live-flight/guidance/route');
+const { Catalog } = require('../../apps/server/dist/live-flight/traffic/catalog');
 const { DatabaseSync } = require('node:sqlite');
 const db = new DatabaseSync(join(folder, 'catalog.sqlite'), { readOnly: true }),
   cat = new Catalog(folder);
@@ -19,8 +19,8 @@ if (!Number.isSafeInteger(offsetRows) || offsetRows < 0) throw Error('Pass a non
 const rows = db
   .prepare("select key from legs where aircraft='B738' and complete=1 order by key limit ? offset ?")
   .all(count, offsetRows);
-const { RouteExecution, buildFms } = require('../../apps/server/dist/live-flight/execution');
-const { groundPlan } = require('../../apps/server/dist/live-flight/surface');
+const { RouteExecution, buildFms } = require('../../apps/server/dist/live-flight/orchestration/execution');
+const { groundPlan } = require('../../apps/server/dist/live-flight/mission/surface');
 // Local airport fixtures are relative to the actual thresholds. They model
 // one-way links and a jet gate and make no claims about installed scenery.
 function apron(r, out, point) {

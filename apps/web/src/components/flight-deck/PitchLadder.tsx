@@ -1,4 +1,4 @@
-import { PITCH_TICKS, pitchMark } from '../../telemetry/instrumentScale';
+import { PITCH_TICKS, pitchMark } from '../../telemetry/instruments/instrumentScale';
 
 export interface PitchLadderProps {
   centerX?: number;

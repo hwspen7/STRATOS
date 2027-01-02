@@ -1,8 +1,9 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 // Offline cross-session evidence gate. It does not install or activate gains.
 const fs=require('node:fs');
 const {review,suite}=require('./qualify-actual-flight.cjs');
-const {screenResponse}=require('../../runtime/apps/server/dist/live-flight/gain-screening.js');
+const {screenResponse}=loadRuntimeFlightModule('gain-screening');
 const version='adaptive-7-nonlinear-1';
 const finite=(x)=>typeof x==='number'&&Number.isFinite(x);
 const cleanRegime=/^clean\/(120-180|180-250|250-350)\/(42-60t|60-72t|72-82t)$/;

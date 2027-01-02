@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type WheelEvent } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
 import type { HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { CHART_MODES, bearingDegrees, clampZoom, deltaWorldX, isLikelyFaaCoverage, project, unproject, validGeo, visibleTiles, type AviationChartMode, type GeoPoint } from '../../telemetry/aviationMap';
-import '../../styles/aviation-chart.css';
+import { CHART_MODES, bearingDegrees, clampZoom, deltaWorldX, isLikelyFaaCoverage, project, unproject, validGeo, visibleTiles, type AviationChartMode, type GeoPoint } from '../../telemetry/navigation/aviationMap';
+import '../../styles/flight-deck/aviation-chart.css';
 
 interface Props { routeTrack?:number; t: Pick<FlightTelemetry,'latitudeDegrees'|'longitudeDegrees'|'headingDegrees'|'flightPathDegrees'>; initialMode?: AviationChartMode; history: Pick<HistoryPoint,'at'|'latitude'|'longitude'>[]; live: boolean }
 const valid = (x:number|null|undefined):x is number=>typeof x==='number'&&Number.isFinite(x);

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { compareRoutes, type RouteComparison } from '../../telemetry/routeComparison';
+import { compareRoutes, type RouteComparison } from '../../telemetry/navigation/routeComparison';
 import {
   compareReviews,
   defaults,
@@ -8,9 +8,9 @@ import {
   type Review,
   type ReviewLimits,
   type RunwayRef,
-} from '../../telemetry/engineering';
-import { finite, importFlightFile, type FlightPackage } from '../../telemetry/flightPackage';
-import '../../styles/engineering.css';
+} from '../../telemetry/analytics/engineering';
+import { finite, importFlightFile, type FlightPackage } from '../../telemetry/recording/flightPackage';
+import '../../styles/recorder/engineering.css';
 
 const fmt = (v: unknown, n = 2) => (finite(v) ? v.toFixed(n) : '—');
 const pct = (n: number, d: number) => (d ? fmt((n * 100) / d, 1) + '%' : '—');

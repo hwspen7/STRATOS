@@ -1,7 +1,8 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 // X-Plane simulation reports only. Explicitly separate training and holdout.
 const fs=require('node:fs'),path=require('node:path');
-const {calibratePerformance}=require('../../runtime/apps/server/dist/live-flight/performance-calibration.js');
+const {calibratePerformance}=loadRuntimeFlightModule('performance-calibration');
 try{
  const args=process.argv.slice(2),split=args.indexOf('--validate');
  if(args[0]!=='--train'||split<2||split===args.length-1)throw Error('Usage: node tools/calibration/calibrate-performance.cjs --train report1.json report2.json ... --validate report4.json report5.json ...');
