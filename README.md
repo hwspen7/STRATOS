@@ -2,14 +2,6 @@
   <img src=".github/assets/stratos-banner.svg" width="320" alt="STRATOS" />
 </p>
 
-<p align="center">
-  <img alt="X-Plane 12" src="https://img.shields.io/badge/Simulator-X--Plane%2012-075985?style=flat-square" />
-  <img alt="Native C++20" src="https://img.shields.io/badge/Native-C%2B%2B20-155e75?style=flat-square" />
-  <img alt="TypeScript 5" src="https://img.shields.io/badge/TypeScript-5-1d4e89?style=flat-square" />
-  <img alt="Native protocol v7" src="https://img.shields.io/badge/Protocol-v7-0f766e?style=flat-square" />
-  <a href="LICENSE"><img alt="PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/License-PolyForm%20NC%201.0.0-475569?style=flat-square" /></a>
-</p>
-
 **STRATOS** is a flight engineering platform for **X-Plane 12**, built around autonomous flight control, fault-tolerant guidance and aircraft dynamics analysis. It supports autonomous missions with the stock Laminar Research Boeing 737-800 and motion-based manual flight from a smartphone.
 
 The flight agents receive aircraft measurements and control feedback through a native X-Plane plugin. Those same observations drive the avionics displays, flight dynamics analysis and post-flight evaluation in the desktop workstation.
