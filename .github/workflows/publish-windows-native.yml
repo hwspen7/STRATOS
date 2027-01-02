@@ -1,7 +1,5 @@
 name: Publish Windows adaptive flight-control runtime
 on:
-  push:
-    branches: [feature/live-flight, feature/landing-quality]
   workflow_dispatch:
 permissions:
   contents: write
@@ -10,7 +8,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   publish:
-    if: github.ref == 'refs/heads/feature/live-flight' || github.ref == 'refs/heads/feature/landing-quality'
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -99,7 +97,6 @@ jobs:
           data["webSourceCommit"]=os.environ["GITHUB_SHA"]
           data["nativeSourceCommit"]=os.environ["GITHUB_SHA"]
           data["feedbackProtocol"]=7
-          data["nativeArchiveNote"]="Native plugin rebuilt independently; legacy ZIP remains unchanged."
           manifest.write_text(json.dumps(data,indent=2)+"\n",encoding="utf-8")
           '@ | python -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -111,6 +108,6 @@ jobs:
           git add -A runtime/apps/server/dist runtime/vendor/xplane-shared/dist runtime/apps/web/dist runtime/plugin/64/win.xpl runtime/plugin/BUILD-REVISION.txt runtime/plugin/FEEDBACK-PROTOCOL.txt runtime/BUILD-MANIFEST.json
           git commit -m "Publish tested Windows native feedback runtime"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if ($env:GITHUB_REF -notin @('refs/heads/feature/live-flight','refs/heads/feature/landing-quality')) { throw 'Unexpected publication branch' }
+          if ($env:GITHUB_REF -ne 'refs/heads/main') { throw 'Unexpected publication branch' }
           git push origin "HEAD:$env:GITHUB_REF"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

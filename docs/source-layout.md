@@ -31,6 +31,9 @@ Transport, manual control, simulator bridging and flight recording remain distin
 
 ## Build and release boundaries
 
-- Use `pnpm typecheck`, `pnpm build` and `pnpm test` for the source workspace. The native CMake tests exercise the C++ core and SDK-stub integration.
+- Use `pnpm typecheck`, `pnpm build` and `pnpm test` for the source workspace. Run the native CMake/CTest suite from `native/xplane-plugin/` to exercise the C++ core and SDK-stub integration.
+- Engineering tools live under `tools/qualification/` (flight evidence and release integrity), `tools/calibration/` (measured performance and controller identification), and `tools/ops/` (installation and reference data). The offline Python debrief report is under `analysis/`. Run these tools from the repository root.
+- Run `node --test tools/qualification/qualify-integrated.test.cjs tools/common/runtime-flight-module.test.cjs` after building the source. Run `node tools/qualification/check-maturity-release.cjs --self-test` to check release-verification behavior. Offline checks do not substitute for a supervised X-Plane flight.
 - Qualification and calibration tools load the published runtime or freshly staged source-built runtime. The runtime module resolver supports both directory layouts without silently falling back from an incomplete new distribution.
-- Do not hand-edit generated distributions or change their identity manifest to match a source revision. Publish a fresh release through the existing build workflow when necessary.
+- The repository root README covers setup and operation. Maintain engineering documentation here rather than embedding development histories in the compiled runtime.
+- Do not hand-edit generated binaries or change their source-revision labels. The Windows publication workflow is dispatched explicitly from `main` and stages a matched build; the package manifest records the checksums of shipped files. A documentation-only removal changes the package digest, not the original binary revision.

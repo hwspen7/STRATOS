@@ -1,5 +1,5 @@
 {
-  "name": "xplane-motion-controller",
+  "name": "stratos",
   "private": true,
   "scripts": {
     "build": "pnpm --filter @xplane/shared build && pnpm --filter @xplane/web build && pnpm --filter @xplane/server build",

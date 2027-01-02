@@ -129,8 +129,8 @@ Simulator flight qualification evaluates mission execution, aircraft handling an
 Use Node.js 24 and pnpm 12. In PowerShell, run the following commands to start with simulator output disabled.
 
 ```powershell
-git clone https://github.com/hwspen7/XMC-FlightOps.git
-cd XMC-FlightOps
+git clone https://github.com/hwspen7/STRATOS.git
+cd STRATOS
 pnpm install
 Copy-Item .env.example .env
 pnpm build
@@ -142,7 +142,21 @@ Open the [desktop workstation](http://127.0.0.1:3000/?view=desktop). For develop
 </details>
 
 <details>
-<summary>Connect X-Plane 12 on Windows</summary>
+<summary>Install the published Windows runtime</summary>
+
+With Node.js 24 installed, close X-Plane and any running STRATOS server. From the repository root, run:
+
+```powershell
+.\Install.cmd "G:\Steam\steamapps\common\X-Plane 12"
+.\Start.cmd
+```
+
+Replace the simulator path as needed. The installer restores dependencies, backs up the existing configuration and installs the matched native plugin with local simulator output enabled. Keep X-Plane supervised. The tracked runtime is published separately from the source tree; its build revision is recorded in `runtime/BUILD-MANIFEST.json`. Reinstall after runtime updates.
+
+</details>
+
+<details>
+<summary>Connect X-Plane 12 on Windows from source</summary>
 
 Autonomous flight requires the stock Laminar Research 737-800 and a matching native plugin. Build the plugin with CMake 3.20 or later, Visual Studio C++ tools and the official X-Plane SDK. Replace the SDK path with your local installation.
 

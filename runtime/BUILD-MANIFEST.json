@@ -4,7 +4,6 @@
   "webSourceCommit": "618ec04c35dd5c48eec6d010774fdd0384be2116",
   "requiredFeedbackProtocol": 7,
   "feedbackProtocol": 7,
-  "serverUpdate": "Strict landing evidence validation; full source-aligned runtime rebuild pending publication.",
   "files": [
     {
       "path": "apps/server/data/airfields.json.gz",
@@ -20,9 +19,9 @@
     },
     {
       "path": "apps/server/data/NOTICE.md",
-      "bytes": 1061,
-      "crc32": "e33f239f",
-      "sha256": "99143ba3d1244d96eb82547a354dfa45354f9ac4676d5d78c1569a0aee660971"
+      "bytes": 1063,
+      "crc32": "d548fd57",
+      "sha256": "b03c10776b2268da972215e4c0c8e9d37d690eb31463132dcdaf6c6f84d4bcc4"
     },
     {
       "path": "apps/server/dist/app.module.js",
@@ -583,12 +582,6 @@
       "sha256": "412ad8d5f1846ed6a632f010da3e8dc1be4d50b46eec5ebdb58e154531b165ff"
     },
     {
-      "path": "Flight-Engineering.md",
-      "bytes": 22925,
-      "crc32": "4693efc8",
-      "sha256": "6deac71ea1f9f5671d2ad58d9ff38b58e7d42587ce260d0b63f272c191653dd6"
-    },
-    {
       "path": "LICENSE",
       "bytes": 4687,
       "crc32": "6755417f",
@@ -613,12 +606,6 @@
       "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
     },
     {
-      "path": "Live-Flight.md",
-      "bytes": 61972,
-      "crc32": "f763bacc",
-      "sha256": "9fad5535875075d57936cfd24b1f3c97fe2e05d84d833d0cd228aa1d9ac52c0e"
-    },
-    {
       "path": "plugin/64/win.xpl",
       "bytes": 286208,
       "crc32": "4d6fc446",
@@ -635,12 +622,6 @@
       "bytes": 2,
       "crc32": "310b5bd5",
       "sha256": "10159baf262b43a92d95db59dae1f72c645127301661e0a3ce4e38b295a97c58"
-    },
-    {
-      "path": "README.md",
-      "bytes": 1868,
-      "crc32": "7c61b40c",
-      "sha256": "554f6ead178d429a321cac0bd6fb7b83983a6f11f64097cd91945c7411229dea"
     },
     {
       "path": "scripts/install-live-flight.cjs",
@@ -691,6 +672,5 @@
       "sha256": "5647503a951599efb75ff81add02992982d97e0b7ea4f06c7848951900b324f6"
     }
   ],
-  "nativeArchiveNote": "Native plugin rebuilt independently; legacy ZIP remains unchanged.",
   "serverSourceCommit": "618ec04c35dd5c48eec6d010774fdd0384be2116"
 }

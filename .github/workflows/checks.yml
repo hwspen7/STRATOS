@@ -2,7 +2,7 @@ name: Quality Checks
 
 on:
   push:
-    branches: [main, feature/live-flight, feature/landing-quality]
+    branches: [main]
   pull_request:
 
 jobs:

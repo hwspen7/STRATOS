@@ -39,8 +39,9 @@ function loadReviewers(root,terrainReviews=new WeakMap()){
 function ciEvidence(ci,revision){
  const missing=[],failures=[];
  const run=ci?.run,jobs=ci?.jobs?.jobs,pub=ci?.publication;
- const repo='hwspen7/XMC-FlightOps';
- if(run?.head_sha!==revision||run?.repository?.full_name!==repo||run?.name!=='Quality Checks'||!count(run?.id)||run.id===0||run?.status!=='completed')missing.push('Completed exact-source Quality Checks run required');
+ // GitHub repository IDs remain stable across repository renames.
+ const repoId=1435972948;
+ if(run?.head_sha!==revision||run?.repository?.id!==repoId||run?.name!=='Quality Checks'||!count(run?.id)||run.id===0||run?.status!=='completed')missing.push('Completed exact-source Quality Checks run required');
  else if(run.conclusion!=='success')failures.push('Quality Checks did not succeed');
  const names=['validate','Native core (windows-latest)','Native core (macos-latest)','Native core (ubuntu-latest)'];
  if(!Array.isArray(jobs)||ci.jobs.total_count!==jobs.length||jobs.length!==names.length)missing.push('Complete Quality Checks job list required');
@@ -49,7 +50,7 @@ function ciEvidence(ci,revision){
   if(j.length!==1||j[0].run_id!==run?.id||j[0].head_sha!==revision||j[0].status!=='completed')missing.push('Exact-source completed CI job: '+n);
   else if(j[0].conclusion!=='success')failures.push('Failed CI job: '+n);
  }
- if(pub?.head_sha!==revision||pub?.repository?.full_name!==repo||pub?.name!=='Publish Windows adaptive flight-control runtime'||pub?.status!=='completed'||!count(pub?.id)||pub.id===0)missing.push('Completed exact-source Windows publication required');
+ if(pub?.head_sha!==revision||pub?.repository?.id!==repoId||pub?.name!=='Publish Windows adaptive flight-control runtime'||pub?.status!=='completed'||!count(pub?.id)||pub.id===0)missing.push('Completed exact-source Windows publication required');
  else if(pub.conclusion!=='success')failures.push('Windows runtime publication did not succeed');
  return gate(missing,failures,{qualityRun:run?.id??null,publicationRun:pub?.id??null,scope:'Supplied GitHub API records; offline provenance not authenticated'});
 }

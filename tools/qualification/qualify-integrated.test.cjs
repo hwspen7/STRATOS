@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),path=requ
 const {GATES,ROLES,integrated,ciEvidence,loadReviewers,readbacks,health,mass,runwayGate}=require('./qualify-integrated.cjs');
 const revision='a'.repeat(40),release={status:'MATCHED',sourceCommit:revision,manifestSha256:'b'.repeat(64),installedPluginSha256:'c'.repeat(64)};
 const identity={sourceCommit:revision,manifestSha256:release.manifestSha256,installedPluginSha256:release.installedPluginSha256,protocol:7};
-const run=(name,id)=>({name,id,head_sha:revision,repository:{full_name:'hwspen7/XMC-FlightOps'},status:'completed',conclusion:'success'});
+const run=(name,id)=>({name,id,head_sha:revision,repository:{id:1435972948,full_name:'hwspen7/STRATOS'},status:'completed',conclusion:'success'});
 const makeCI=()=>({run:run('Quality Checks',10),publication:run('Publish Windows adaptive flight-control runtime',11),jobs:{total_count:4,jobs:['validate','Native core (windows-latest)','Native core (macos-latest)','Native core (ubuntu-latest)'].map(name=>({name,run_id:10,head_sha:revision,status:'completed',conclusion:'success'}))}});
 const ok=()=>({status:'pass',missing:[],failures:[]}),fit={status:'validated'};
 const names={systems:['battery'],controls:['pitch'],healthFlags:['Zero measured fuel']};
@@ -65,6 +65,14 @@ test('CI requires all exact-source jobs and successful publication',()=>{
  assert.equal(ciEvidence(makeCI(),revision).status,'PASS');
  const c=makeCI();c.jobs.jobs[0].conclusion='failure';assert.equal(ciEvidence(c,revision).status,'FAIL');
  const d=makeCI();d.jobs.jobs[0].run_id=99;assert.equal(ciEvidence(d,revision).status,'UNVERIFIED');
+});
+test('CI binds both runs to the immutable GitHub repository identity',()=>{
+ const renamed=makeCI();renamed.run.repository.full_name='hwspen7/renamed-repository';renamed.publication.repository.full_name='hwspen7/renamed-repository';
+ assert.equal(ciEvidence(renamed,revision).status,'PASS');
+ for(const key of ['run','publication']){
+  const foreign=makeCI();foreign[key].repository.id=999;assert.equal(ciEvidence(foreign,revision).status,'UNVERIFIED');
+  const missing=makeCI();delete missing[key].repository.id;assert.equal(ciEvidence(missing,revision).status,'UNVERIFIED');
+ }
 });
 test('independent readback and latch gates reject inconsistencies',()=>{
  const r=report(1);assert.equal(readbacks([r],'controlReadback',names.controls).status,'PASS');
