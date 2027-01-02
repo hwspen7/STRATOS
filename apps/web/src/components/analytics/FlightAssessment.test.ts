@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerStatus } from '@xplane/shared';
-import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/format';
+import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/common/format';
 import { assessFlight } from './FlightAssessment';
 
 const state = (fields:Partial<ServerStatus['simulator']['telemetry']> = {}) => ({

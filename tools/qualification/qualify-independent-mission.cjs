@@ -1,4 +1,5 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 const fs=require('node:fs');
-const {qualifyIndependentMission,qualifyMissionMatrix}=require('../../runtime/apps/server/dist/live-flight/mission-execution.js');
+const {qualifyIndependentMission,qualifyMissionMatrix}=loadRuntimeFlightModule('mission-execution');
 try{const a=process.argv.slice(2);if(!a.length)throw Error('Usage: node tools/qualification/qualify-independent-mission.cjs flight.json [...]');const matrix=a[0]==='--matrix';if(matrix)a.shift();if(!a.length)throw Error('Provide simulator reports');const reports=a.map(p=>{if(fs.statSync(p).size>32*1024*1024)throw Error('Report exceeds limit');return JSON.parse(fs.readFileSync(p,'utf8'));});const results=matrix?qualifyMissionMatrix(reports):reports.map(qualifyIndependentMission);console.log(JSON.stringify(results,null,2));process.exitCode=(Array.isArray(results)?results.every(x=>x.status==='pass'):results.status==='pass')?0:2;}catch(e){console.error(e.message);process.exitCode=2;}

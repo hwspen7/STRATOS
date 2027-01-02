@@ -1,6 +1,7 @@
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {feedbackIssue,startupMayWait} = require('../../runtime/apps/server/dist/live-flight/feedback.js');
+const {feedbackIssue,startupMayWait} = loadRuntimeFlightModule('feedback');
 const t = {routeActive:1,routeCapability:2,routeChecks:9,onGround:1,groundSpeedKnots:0,autopilotServosOn:0,autothrottleOn:0,nativePathIssuedMs:1000,nativeSampleSequence:1};
 const sent = new Map([[1000,{}]]);
 test('fresh acknowledged sample',()=>assert.equal(feedbackIssue(t,1100,25,sent,-1),''));
@@ -23,7 +24,7 @@ test('reject future, stale heartbeat and out-of-order feedback',()=>{
   assert.match(feedbackIssue(t,1100,25,sent,2),/Out-of-order/);
 });
 
-const {recoveryMode,nativeFaultName} = require('../../runtime/apps/server/dist/live-flight/feedback.js');
+const {recoveryMode,nativeFaultName} = loadRuntimeFlightModule('feedback');
 // This test runs on a clean checkout before Install.cmd copies the vendored
 // shared package. Resolve that exact package for the runtime protocol import.
 const sharedPath = require.resolve('../../runtime/vendor/xplane-shared');
@@ -90,7 +91,7 @@ test('native hold diagnostics are validated',()=>{
   assert.equal(parseNativeTelemetry(packet('routeLoopGapMs=-1'),token),null);
 });
 
-const {flightClockStep}=require('../../runtime/apps/server/dist/live-flight/feedback.js');
+const {flightClockStep}=loadRuntimeFlightModule('feedback');
 test('simulator clock integration is bounded and independent of delivery time',()=>{
   assert.equal(flightClockStep(10,null,false),0);
   assert.ok(Math.abs(flightClockStep(10.08,10,false)-0.08)<1e-9);
@@ -130,7 +131,7 @@ test('ENV command preserves UTC day and seconds alongside MCP',()=>{
 });
 
 test('adaptive flight target shaping and detent hysteresis',()=>{
- const {smoothTarget,controlGains,flareBlend,scheduledFlap}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {smoothTarget,controlGains,flareBlend,scheduledFlap}=loadRuntimeFlightModule('guidance-shaping');
  const state={value:0,rate:0};
  for(let i=0;i<600;i++){const old=state.rate,value=state.value;smoothTarget(state,i<300?25:-25,.05,8,12,.6);assert.ok(Math.abs(state.rate)<=8+1e-9);assert.ok(Math.abs(state.rate-old)<=.6+1e-9);assert.ok(Math.abs(state.value-value)<=.4+1e-9);}
  assert.ok(Math.abs(state.value+25)<.1);
@@ -140,7 +141,7 @@ test('adaptive flight target shaping and detent hysteresis',()=>{
 });
 
 test('bounded energy priority and decrab feedforward',()=>{
- const {energyGuard,crosswindBlend}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {energyGuard,crosswindBlend}=loadRuntimeFlightModule('guidance-shaping');
  assert.equal(energyGuard(150,150,143,true).low,0);
  assert.equal(energyGuard(117,150,143,true).maxClimbMps,-4);
  assert.equal(crosswindBlend(100,180,90,1),2.5);
@@ -155,7 +156,7 @@ test('trim telemetry is bounded and validated',()=>{
 });
 
 test('gear geometry must be unambiguous and contact telemetry complete',()=>{
- const {gearContact}=require('../../runtime/apps/server/dist/live-flight/gear-evidence.js');
+ const {gearContact}=loadRuntimeFlightModule('gear-evidence');
  const t={};for(let i=0;i<10;i++){t['wheelRadius'+i]=0;t['wheelDeploy'+i]=0;t['wheelGround'+i]=0;t['wheelX'+i]=0;}
  for(const [i,x] of [[2,4],[5,0],[8,-4]]){t['wheelRadius'+i]=.5;t['wheelDeploy'+i]=1;t['wheelX'+i]=x;}
  assert.deepEqual(gearContact(t).layout,{nose:5,left:8,right:2});
@@ -186,7 +187,7 @@ function landingFixture(){
 }
 
 test('passive response identification uses blocked holdout and rejects absent excitation or AP authority',()=>{
- const {ResponseIdentifier}=require('../../runtime/apps/server/dist/live-flight/response-identification.js');
+ const {ResponseIdentifier}=loadRuntimeFlightModule('response-identification');
  const m=identifyFixture(ResponseIdentifier).regimes['clean/180-250/60-72t'];
  for(const [axis,k] of [['pitch',0],['roll',1],['yaw',2]]){assert.equal(m[axis].status,'observed-fit');assert.ok(Math.abs(m[axis].coefficients.input-(12+4*k))<.05);assert.ok(m[axis].validationR2>.99);}
  assert.equal(identifyFixture(ResponseIdentifier,'quiet').regimes['clean/180-250/60-72t'].pitch.status,'low-excitation');
@@ -194,7 +195,7 @@ test('passive response identification uses blocked holdout and rejects absent ex
  assert.equal(identifyFixture(ResponseIdentifier,'ap').acceptedPairs,0);
 });
 test('landing quality qualification cannot pass incomplete or unverified data',()=>{
- const {qualifyLanding}=require('../../runtime/apps/server/dist/live-flight/landing-qualification.js'),q=landingFixture();
+ const {qualifyLanding}=loadRuntimeFlightModule('landing-qualification'),q=landingFixture();
  assert.equal(qualifyLanding(q,true).status,'pass');assert.equal(qualifyLanding(q,false).status,'unverified');
  assert.equal(qualifyLanding({...q,derotationSource:'pitch proxy'},true).status,'unverified');
  assert.equal(qualifyLanding({...q,touchdown:{...q.touchdown,sinkFpm:-500}},true).status,'fail');
@@ -202,7 +203,7 @@ test('landing quality qualification cannot pass incomplete or unverified data',(
 });
 
 test('speed envelope, energy priority and landing reserve',()=>{
- const {speedEnvelope,limitSpeedTarget,landingReserve,energyAllocation}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {speedEnvelope,limitSpeedTarget,landingReserve,energyAllocation}=loadRuntimeFlightModule('guidance-shaping');
  const state={value:300,rate:5},e=speedEnvelope(240,.8,10000,.375,1,210,340);
  assert.equal(e.ceiling,207);assert.equal(limitSpeedTarget(state,315,.05,e.ceiling,false),207);assert.ok(state.rate<=0);
  assert.deepEqual(energyAllocation(1,1,10,.1,true),{vertical:-4,throttle:.78});
@@ -211,7 +212,7 @@ test('speed envelope, energy priority and landing reserve',()=>{
 });
 
 test('go-around configuration is gated by climb, airspeed and actual deployment',()=>{
- const {goAroundFlap,speedEnvelope}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {goAroundFlap,speedEnvelope}=loadRuntimeFlightModule('guidance-shaping');
  assert.equal(goAroundFlap(7,3,.875,-1,20,160),7);
  assert.equal(goAroundFlap(7,3,.875,2,20,160),5);
  assert.equal(goAroundFlap(5,3,.875,2,20,160),5);
@@ -238,7 +239,7 @@ function coupledFixture(CoupledIdentifier,quiet=false){
 }
 
 test('coupled six-state fit requires independent excitation and holdout quality',()=>{
- const {CoupledIdentifier}=require('../../runtime/apps/server/dist/live-flight/coupled-identification.js');
+ const {CoupledIdentifier}=loadRuntimeFlightModule('coupled-identification');
  const m=coupledFixture(CoupledIdentifier).regimes['clean/180-250/60-72t'];
  assert.equal(m.status,'observed-fit');assert.ok(m.validation.every(x=>x.r2>.85));
  assert.ok(Math.abs(m.coefficients[3][8]-13)<2);assert.ok(Math.abs(m.coefficients[3][9]-2)<1);
@@ -246,8 +247,8 @@ test('coupled six-state fit requires independent excitation and holdout quality'
 });
 
 test('offline gain screening rejects an unvalidated fit and bounds candidate changes',()=>{
- const {screenGain}=require('../../runtime/apps/server/dist/live-flight/gain-screening.js');
- const m=identifyFixture(require('../../runtime/apps/server/dist/live-flight/response-identification.js').ResponseIdentifier).regimes['clean/180-250/60-72t'].pitch;
+ const {screenGain}=loadRuntimeFlightModule('gain-screening');
+ const m=identifyFixture(loadRuntimeFlightModule('response-identification').ResponseIdentifier).regimes['clean/180-250/60-72t'].pitch;
  const base={p:.065,d:.08},s=screenGain(m,base,'pitch');
  assert.notEqual(s.status,'unverified');assert.equal(s.cases,54);
  if(s.candidate){assert.ok(s.candidate.p>=base.p*.8&&s.candidate.p<=base.p*1.2);assert.equal(s.candidateScore.passed,true);}
@@ -255,7 +256,7 @@ test('offline gain screening rejects an unvalidated fit and bounds candidate cha
 });
 
 test('wind loss, normal brake rate and conditional airborne recovery limits',()=>{
- const {disturbanceStep,rolloutBrake,bounceRecoverable}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {disturbanceStep,rolloutBrake,bounceRecoverable}=loadRuntimeFlightModule('guidance-shaping');
  const s={iasRate:0,windRate:0,seconds:0};for(let i=0;i<30;i++)assert.equal(disturbanceStep(s,.1,150,20,143,-3,true),false);
  let loss=false;for(let i=0;i<30;i++){const detected=disturbanceStep(s,.1,150-i*.8,20-i*.75,143,-6.5,true);loss=loss||detected;}assert.equal(loss,true);
  const b={decel:0};assert.ok(rolloutBrake(b,65,2500,0,.1,true)<=.080001);assert.equal(rolloutBrake(b,65,2500,.4,0,true),.4);assert.equal(rolloutBrake(b,65,400,.1,.1,true),1);
@@ -264,7 +265,7 @@ test('wind loss, normal brake rate and conditional airborne recovery limits',()=
 });
 
 test('shaped state bounds and flap deployment interlock',()=>{
- const {boundTarget,flapExtensionAllowed}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {boundTarget,flapExtensionAllowed}=loadRuntimeFlightModule('guidance-shaping');
  const s={value:25,rate:10};assert.equal(boundTarget(s,-3,3),3);assert.equal(s.rate,0);
  assert.equal(flapExtensionAllowed(5,7,.375,155,235),5);
  assert.equal(flapExtensionAllowed(5,7,.625,164,235),5);
@@ -272,7 +273,7 @@ test('shaped state bounds and flap deployment interlock',()=>{
 });
 
 test('arrival exit closed-loop brake and thrust exclusion',()=>{
- const {exitControl}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js'),s={decel:0,brake:0,throttle:0};
+ const {exitControl}=loadRuntimeFlightModule('guidance-shaping'),s={decel:0,brake:0,throttle:0};
  assert.ok(exitControl(s,45,900,1800,.1,true).brake<=.085001);
  assert.equal(exitControl(s,45,100,500,.1,true).brake,1);
  assert.deepEqual(exitControl(s,45,100,500,.1,false),{brake:0,throttle:0,spoiler:0});
@@ -333,7 +334,7 @@ function nonlinearFixture(CoupledIdentifier,quiet=false){
 
 
 test('nonlinear model competes with linear fit on identical holdout',()=>{
- const {CoupledIdentifier}=require('../../runtime/apps/server/dist/live-flight/coupled-identification.js');
+ const {CoupledIdentifier}=loadRuntimeFlightModule('coupled-identification');
  const m=nonlinearFixture(CoupledIdentifier).regimes['clean/180-250/60-72t'];
  assert.equal(m.nonlinear.status,'observed-fit');assert.equal(m.nonlinear.predictors.length,15);
  assert.equal(m.nonlinear.coefficients.length,6);assert.equal(m.nonlinear.coefficients[0].length,15);
@@ -347,9 +348,9 @@ test('controller cross-session gate never activates gains from supplied reports'
  assert.equal(validModel({status:'observed-fit'}),false);
  const q={...landingFixture(),landingRolloutEvidence:currentLandingEvidence()};
  const base={touchdown:{along:500},session:1,playerModel:'Test simulator',completed:true,stopConfirmed:true,gaps:[],terrainSamples:100,feedbackDiagnostics:{finalSimRateSet:1,finalGroundRateSet:1,finalNativeFault:'none'},flightQuality:{...q,controllerEvidenceVersion:'adaptive-7-nonlinear-1',observedEnvironment:{finalSamples:200,minCrosswindKt:0,maxCrosswindKt:0,minHeadwindKt:0,maxHeadwindKt:0}}};
- const model=nonlinearFixture(require('../../runtime/apps/server/dist/live-flight/coupled-identification.js').CoupledIdentifier).regimes['clean/180-250/60-72t'];
+ const model=nonlinearFixture(loadRuntimeFlightModule('coupled-identification').CoupledIdentifier).regimes['clean/180-250/60-72t'];
  assert.equal(validModel(model.nonlinear),true);
- const ri=identifyFixture(require('../../runtime/apps/server/dist/live-flight/response-identification.js').ResponseIdentifier);
+ const ri=identifyFixture(loadRuntimeFlightModule('response-identification').ResponseIdentifier);
  ri.coupled={regimes:{'clean/180-250/60-72t':model}};
  base.flightQuality.responseIdentification=ri;
  const other=session=>({...base,session,flightQuality:{...base.flightQuality,landingRolloutEvidence:currentLandingEvidence(session)}});
@@ -359,7 +360,7 @@ test('controller cross-session gate never activates gains from supplied reports'
 });
 
 test('vertical disturbance monitoring is independent of horizontal wind and rejects transients',()=>{
- const {verticalDisturbanceStep}=require('../../runtime/apps/server/dist/live-flight/guidance-shaping.js');
+ const {verticalDisturbanceStep}=loadRuntimeFlightModule('guidance-shaping');
  const s={seconds:0};for(let i=0;i<40;i++)assert.equal(verticalDisturbanceStep(s,.05,-4,-4,true),false);
  for(let i=0;i<10;i++)assert.equal(verticalDisturbanceStep(s,.05,-10,-4,true),false);
  let detected=false;for(let i=0;i<60;i++){const d=verticalDisturbanceStep(s,.05,-11,-4,true);detected=detected||d;}
@@ -367,7 +368,7 @@ test('vertical disturbance monitoring is independent of horizontal wind and reje
 });
 
 test('mission profile is independent of archived altitude and speed',()=>{
- const {RoutePilot}=require('../../runtime/apps/server/dist/live-flight/route.js');
+ const {RoutePilot}=loadRuntimeFlightModule('route');
  const r={lat:0,lon:0,course:90,length:3500,width:50,elevation:0,name:'A'};
  const plan={departure:r,arrival:{...r,lon:.55,name:'B'},first:1,last:3,distanceM:61000};
  const path=[0,.02,.2,.53,.553].map((lon,i)=>({lat:0,lon,at:i*60000,mslM:i*1000,speedMps:80,climbMps:3,track:90,ground:i===0||i===4}));
@@ -377,7 +378,7 @@ test('mission profile is independent of archived altitude and speed',()=>{
 });
 
 test('aircraft health uses measured baselines and labeled performance fallback',()=>{
- const {AircraftMonitor}=require('../../runtime/apps/server/dist/live-flight/aircraft-health.js'),eq=assert.equal;
+ const {AircraftMonitor}=loadRuntimeFlightModule('aircraft-health'),eq=assert.equal;
  const m=new AircraftMonitor(),t={onGround:1,groundSpeedKnots:0,engineRunningLeft:1,engineRunningRight:1,electricalBusVolts:28,hydraulicPressure1Raw:3000,hydraulicPressure2Raw:3000,grossWeightKg:68000,fuelWeightKg:9000,fuelFlowLeftKgS:.4,fuelFlowRightKgS:.4};
   eq(m.observe(t,0).electrical,'unknown');
   for(let i=0;i<25;i++)m.observe(t,.1);
@@ -395,7 +396,7 @@ test('aircraft health uses measured baselines and labeled performance fallback',
 });
 
 test('configuration readback and observed fuel integration are independently bounded',()=>{
- const {AircraftMonitor}=require('../../runtime/apps/server/dist/live-flight/aircraft-health.js'),eq=assert.equal;
+ const {AircraftMonitor}=loadRuntimeFlightModule('aircraft-health'),eq=assert.equal;
  const m=new AircraftMonitor();
  const t={gearDeploy0Ratio:0,gearDeploy1Ratio:0,gearDeploy2Ratio:0,flapDeployRatio:0,fuelFlowLeftKgS:.4,fuelFlowRightKgS:.6};
  const command={gear:1,flap:.375};
@@ -413,7 +414,7 @@ test('configuration readback and observed fuel integration are independently bou
 });
 
 test('confirmed system faults survive missing telemetry and mass discontinuities cannot retune flight',()=>{
- const {AircraftMonitor}=require('../../runtime/apps/server/dist/live-flight/aircraft-health.js'),eq=assert.equal;
+ const {AircraftMonitor}=loadRuntimeFlightModule('aircraft-health'),eq=assert.equal;
  const m=new AircraftMonitor();
  const ground={onGround:1,groundSpeedKnots:0,engineRunningLeft:1,engineRunningRight:1,electricalBusVolts:28,hydraulicPressure1Raw:3000,hydraulicPressure2Raw:3000,grossWeightKg:68000};
  for(let i=0;i<25;i++)m.observe(ground,.1);
@@ -431,7 +432,7 @@ test('confirmed system faults survive missing telemetry and mass discontinuities
 });
 
 test('landing evidence requires finite continuous phases and complete independent wheel sequence',()=>{
- const {qualifyLanding}=require('../../runtime/apps/server/dist/live-flight/landing-qualification.js'),q=landingFixture();
+ const {qualifyLanding}=loadRuntimeFlightModule('landing-qualification'),q=landingFixture();
  assert.equal(qualifyLanding(q,true).status,'pass');
  assert.equal(qualifyLanding({...q,gearEvidence:{...q.gearEvidence,bounces:undefined}},true).status,'unverified');
  assert.equal(qualifyLanding({...q,gearEvidence:{...q.gearEvidence,noseFirst:undefined}},true).status,'unverified');
@@ -441,7 +442,7 @@ test('landing evidence requires finite continuous phases and complete independen
 });
 
 test('LD-12 built offline reviewer recomputes complete synthetic rollout and rejects forged summaries or terminal state',()=>{
- const {qualifyLandingReport}=require('../../runtime/apps/server/dist/live-flight/landing-rollout-evidence.js');
+ const {qualifyLandingReport}=loadRuntimeFlightModule('landing-rollout-evidence');
  const make=()=>({touchdown:{along:500},session:1,completed:true,stopConfirmed:true,surfaceMode:'runway-to-runway',flightQuality:{...landingFixture(),landingRolloutEvidence:currentLandingEvidence(),landingQualification:{status:'pass',failures:[],missing:[]}}});
  assert.equal(qualifyLandingReport(make()).status,'pass');
  const missing=make();missing.flightQuality.landingRolloutEvidence.samples.forEach(x=>{x.reverseLeft=null;x.reverseRight=null;});
@@ -466,7 +467,7 @@ const cleanDescentFrame={routeActive:1,routeCapability:1,routeHold:0,routeFault:
     nativeSampleSequence:42035,nativeSampleTimeUs:1301141,routeSimTimeSec:100.050171,nativePathIssuedMs:9811};
 
 test('shipped callback policy waits on the Tokyo duplicate and expires without a new observation',()=>{
-  const {callbackStep}=require('../../runtime/apps/server/dist/live-flight/feedback.js');
+  const {callbackStep}=loadRuntimeFlightModule('feedback');
   // Report 1797740147644 supplied the timing. Flight state is synthetic.
   const frame={...cleanDescentFrame};
   const ctx={stage:'Descent',eligible:true,now:10313,age:38,lastFeedback:10000,lastClock:100,
@@ -478,7 +479,7 @@ test('shipped callback policy waits on the Tokyo duplicate and expires without a
 });
 
 test('shipped native decoder and recovery policy agree on the 414 ms descent interruption',()=>{
-  const {callbackStep,callbackWindow}=require('../../runtime/apps/server/dist/live-flight/feedback.js');
+  const {callbackStep,callbackWindow}=loadRuntimeFlightModule('feedback');
   const read=(wait)=>parseNativeTelemetry(Buffer.from('XMT1|token|armed=0|routeStallMs=414|routeStallWindowMs=636|routeStallAgeMs=0|routeStallWaitMs='+wait),'token').values;
   const first={...cleanDescentFrame,...read(0),nativeSampleSequence:53055,nativeSampleTimeUs:1414439,nativePathIssuedMs:9946};
   const ctx={stage:'Descent',eligible:true,now:10414,age:0,lastFeedback:10000,lastClock:100,
@@ -499,7 +500,7 @@ test('shipped native decoder and recovery policy agree on the 414 ms descent int
 });
 
 test('shipped runtime handles consecutive accelerated descent samples and never integrates the missing interval',()=>{
-  const {enrouteGapStep,controllerClockStep}=require('../../runtime/apps/server/dist/live-flight/feedback.js');
+  const {enrouteGapStep,controllerClockStep}=loadRuntimeFlightModule('feedback');
   // Report 1797799397075 supplies simulator timing. Packet spacing, scenery
   // ages, command timestamps and aircraft state are controlled test inputs.
   const sample=(seq,clock,ms)=>({...cleanDescentFrame,...parseNativeTelemetry(Buffer.from(

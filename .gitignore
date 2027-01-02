@@ -42,5 +42,5 @@ flight-history/
 !/runtime/vendor/xplane-shared/dist/**
 !/runtime/plugin/64/win.xpl
 
-# Local documentation (excluded from repository)
-docs/
+# Local engineering notes (source documentation is tracked)
+/docs/local/

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type WheelEvent } from 'react';
 import type { ServerStatus } from '@xplane/shared';
 import type { HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { aircraftToWorld, project3d, toLocalTrack, toTrackScene, validPosition, type Vec3 } from '../../telemetry/spatialMath';
-import '../../styles/spatial-monitor.css';
+import { aircraftToWorld, project3d, toLocalTrack, toTrackScene, validPosition, type Vec3 } from '../../telemetry/navigation/spatialMath';
+import '../../styles/flight-deck/spatial-monitor.css';
 
 const finite=(v:number|null|undefined):v is number=>typeof v==='number'&&Number.isFinite(v);
 const fmt=(v:number|null|undefined,n=1)=>finite(v)?v.toLocaleString('en-US',{maximumFractionDigits:n}):'—';

@@ -1,9 +1,9 @@
 /* XMC_CONTROL_INSTRUMENT_RELIABILITY_20261029 */
 import { useId } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
-import { horizonTransform, liveAircraftAttitude } from '../../telemetry/attitude';
-import { PFD_PITCH_PIXELS_PER_DEGREE, radioAltitudeFeet } from '../../telemetry/instrumentScale';
-import { displayAttitude } from '../../telemetry/attitudePresentation';
+import { horizonTransform, liveAircraftAttitude } from '../../telemetry/instruments/attitude';
+import { PFD_PITCH_PIXELS_PER_DEGREE, radioAltitudeFeet } from '../../telemetry/instruments/instrumentScale';
+import { displayAttitude } from '../../telemetry/instruments/attitudePresentation';
 import { PitchLadder } from '../flight-deck/PitchLadder';
 
 interface Props { telemetry: FlightTelemetry; live: boolean; desktop?: boolean; }

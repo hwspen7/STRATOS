@@ -2,7 +2,7 @@ import { expect,it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ServerStatus } from '@xplane/shared';
 import type { useControlSocket } from '../../network/useControlSocket';
-import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/format';
+import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/common/format';
 import { FlightAnalytics } from '../analytics/FlightAnalytics';
 import { HistoricalFlight } from '../dispatch/HistoricalFlight';
 import { LiveFlight } from '../dispatch/LiveFlight';

@@ -22,17 +22,17 @@ import {
   sampleFromServer,
   type FlightArchive,
   type RecorderEvent,
-} from '../../telemetry/flightRecorder';
+} from '../../telemetry/recording/flightRecorder';
 import {
   deleteSavedArchive,
   getSavedArchive,
   listSavedArchives,
   saveFlightArchive,
   type SavedArchiveMeta,
-} from '../../telemetry/flightArchiveStore';
-import { importFlightFile } from '../../telemetry/flightPackage';
-import { pathDriven, phaseLabel, value, type TimelinePoint } from '../../telemetry/flightAnalytics';
-import '../../styles/flight-recorder.css';
+} from '../../telemetry/recording/flightArchiveStore';
+import { importFlightFile } from '../../telemetry/recording/flightPackage';
+import { pathDriven, phaseLabel, value, type TimelinePoint } from '../../telemetry/analytics/flightAnalytics';
+import '../../styles/recorder/flight-recorder.css';
 
 const exportFile = (filename: string, text: string, mime = 'application/json') => {
   const url = URL.createObjectURL(new Blob([text], { type: mime }));

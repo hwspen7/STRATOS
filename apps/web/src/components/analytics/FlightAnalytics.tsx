@@ -1,10 +1,10 @@
-import { totalFuel, engine, engines } from '../../telemetry/airframe';
+import { totalFuel, engine, engines } from '../../telemetry/instruments/airframe';
 import { useState } from 'react';
-import { energyHeight, windComponents } from '../../telemetry/engineering';
+import { energyHeight, windComponents } from '../../telemetry/analytics/engineering';
 import type { ServerStatus } from '@xplane/shared';
-import { pathDriven, value } from '../../telemetry/flightAnalytics';
+import { pathDriven, value } from '../../telemetry/analytics/flightAnalytics';
 import { type HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { trendGroups, type TrendGroup } from '../../telemetry/telemetryTrends';
+import { trendGroups, type TrendGroup } from '../../telemetry/analytics/telemetryTrends';
 import { assessFlight } from './FlightAssessment';
 import { TelemetryTrends, TREND_INTERVALS } from './TelemetryTrends';
 import {
@@ -15,7 +15,7 @@ import {
   VnEnvelopePlot,
   WindVectorRose,
 } from './FlightEnvelopePlots';
-import '../../styles/flight-analytics.css';
+import '../../styles/analytics/flight-analytics.css';
 
 const finite = (x: number | null | undefined): x is number => typeof x === 'number' && Number.isFinite(x);
 

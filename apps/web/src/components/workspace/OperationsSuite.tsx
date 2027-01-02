@@ -5,9 +5,9 @@ import { SystemsHealth } from '../avionics/SystemsHealth';
 import { FlightAnalytics } from '../analytics/FlightAnalytics';
 import { SystemTopology } from '../avionics/SystemTopology';
 import { FlightRecorder } from '../recorder/FlightRecorder';
-import '../../styles/operations-suite.css';
-import '../../styles/operations-merged.css';
-import '../../styles/operations-density.css';
+import '../../styles/workspace/operations-suite.css';
+import '../../styles/workspace/operations-merged.css';
+import '../../styles/workspace/operations-density.css';
 
 export type OperationsPage = 'systems' | 'analysis' | 'debrief' | 'telemetry';
 interface Props { page: OperationsPage; status: ServerStatus; connected: boolean; history: HistoryPoint[]; }

@@ -5,7 +5,7 @@ import { B787PrimaryFlightDisplay } from '../components/mobile/B787PrimaryFlight
 import { ThrottleLever } from '../components/mobile/ThrottleLever';
 import { CompactFlightControls } from '../components/mobile/CompactFlightControls';
 import { MobileSettings } from '../components/mobile/MobileSettings';
-import { percentDeflection } from '../telemetry/format';
+import { percentDeflection } from '../telemetry/common/format';
 
 interface Props { flight: ReturnTypeFlightController; onDesktop: () => void; }
 

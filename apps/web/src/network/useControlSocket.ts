@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FlightCatalog, FlightHistory, HistoricalWeather, LiveDirectory, ServerNotice, ServerStatus, SocketMessage } from '@xplane/shared';
 import { readSessionTicket, saveSessionTicket, validSessionTicket } from './controllerSession';
-import { EMPTY_FLIGHT_TELEMETRY } from '../telemetry/format';
+import { EMPTY_FLIGHT_TELEMETRY } from '../telemetry/common/format';
 
 const DEFAULT_SERVER_STATUS: ServerStatus = {
   armed: false, ownedByYou: false, controlPhase: 'idle',

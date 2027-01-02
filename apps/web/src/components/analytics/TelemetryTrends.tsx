@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { FlightTelemetry } from '@xplane/shared';
 import type { HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { decimateTrace, isFiniteValue, tracePath, trendGroups, type TrendChannel, type TrendGroup, type TrendLane } from '../../telemetry/telemetryTrends';
+import { decimateTrace, isFiniteValue, tracePath, trendGroups, type TrendChannel, type TrendGroup, type TrendLane } from '../../telemetry/analytics/telemetryTrends';
 
 interface Reference { label: string; value: number | null; color: string }
 interface Event { at: number; flag: number; event: string }

@@ -4,7 +4,7 @@ import { playerProfile, type LiveAircraft, type LivePoint } from '@xplane/shared
 import type { useControlSocket } from '../../network/useControlSocket';
 import { HistoricalFlight } from './HistoricalFlight';
 import { AviationChart } from '../flight-deck/AviationChart';
-import '../../styles/live-flight.css';
+import '../../styles/dispatch/live-flight.css';
 
 const fmt = (x?: number | null, digits = 0) => x == null ? '—' : x.toFixed(digits);
 const feet = (p?: LivePoint | null) => p ? fmt(p.mslM/.3048) : '—';

@@ -1,21 +1,21 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
-import './styles/cockpit.css';
-import './styles/monitor.css';
-import './styles/responsive.css';
-import './styles/flight-deck.css';
-import './styles/mobile-controls.css';
-import './styles/mobile-visual-refinement.css';
-import './styles/mobile-speed-tape-refinement.css';
-import './styles/mobile-width-expansion.css';
-import './styles/mobile-flaps-spacious.css';
-import './styles/mobile-ground-turn-refinement.css';
-import './styles/mobile-touch-guard.css';
-import './styles/workbench.css';
-import './styles/fixed-workbench.css';
-import './styles/unified-panels.css';
-import './styles/mobile-obsidian-theme.css';
+import './styles/base/cockpit.css';
+import './styles/workspace/monitor.css';
+import './styles/base/responsive.css';
+import './styles/flight-deck/flight-deck.css';
+import './styles/mobile/mobile-controls.css';
+import './styles/mobile/mobile-visual-refinement.css';
+import './styles/mobile/mobile-speed-tape-refinement.css';
+import './styles/mobile/mobile-width-expansion.css';
+import './styles/mobile/mobile-flaps-spacious.css';
+import './styles/mobile/mobile-ground-turn-refinement.css';
+import './styles/mobile/mobile-touch-guard.css';
+import './styles/workspace/workbench.css';
+import './styles/workspace/fixed-workbench.css';
+import './styles/workspace/unified-panels.css';
+import './styles/mobile/mobile-obsidian-theme.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode><App /></React.StrictMode>,

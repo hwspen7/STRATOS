@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Copy, Search } from 'lucide-react';
 import type { FlightTelemetry } from '@xplane/shared';
-import { displayValue } from '../../telemetry/format';
+import { displayValue } from '../../telemetry/common/format';
 
 type NumericKey = Exclude<{
   [Key in keyof FlightTelemetry]-?: FlightTelemetry[Key] extends number | null | undefined ? Key : never

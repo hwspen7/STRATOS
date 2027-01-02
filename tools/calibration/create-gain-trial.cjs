@@ -1,7 +1,8 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 // Prepares a local opt-in profile; does not start or enable a flight.
 const fs=require('node:fs'),path=require('node:path');
-const {parseTrialProfile,runtimeSource}=require('../../runtime/apps/server/dist/live-flight/gain-trial.js');
+const {parseTrialProfile,runtimeSource}=loadRuntimeFlightModule('gain-trial');
 try{
  const [input,regime,output]=process.argv.slice(2);
  if(!input||!regime||!output)throw Error('Usage: node tools/calibration/create-gain-trial.cjs calibration.json clean/180-250/60-72t trial.json');

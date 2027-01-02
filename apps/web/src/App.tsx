@@ -8,9 +8,9 @@ import { useTelemetryHistory } from './hooks/useTelemetryHistory';
 import { OperationsSuite, type OperationsPage } from './components/workspace/OperationsSuite';
 import { ProfessionalDashboard } from './components/flight-deck/ProfessionalDashboard';
 import { workspaceFromSearch, workspaceUrl, type Workspace } from './workspaceNavigation';
-import './styles/systems-health.css';
-import './styles/monitor-layout-refinement.css';
-import './styles/professional-dashboard.css';
+import './styles/avionics/systems-health.css';
+import './styles/workspace/monitor-layout-refinement.css';
+import './styles/flight-deck/professional-dashboard.css';
 
 const navigation = [
   { id: 'overview', label: 'Flight Deck', Icon: LayoutDashboard },

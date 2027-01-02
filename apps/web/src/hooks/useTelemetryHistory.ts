@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ServerStatus } from '@xplane/shared';
-import { pathDriven } from '../telemetry/flightAnalytics';
+import { pathDriven } from '../telemetry/analytics/flightAnalytics';
 
 const finite = (n: number | null | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 const scaled = (n: number | null | undefined, factor: number): number | null => (finite(n) ? n * factor : null);

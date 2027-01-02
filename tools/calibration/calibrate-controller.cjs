@@ -1,6 +1,7 @@
 'use strict';
+const {loadRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 const fs=require('node:fs');
-const {qualifyCoupledCandidates}=require('../../runtime/apps/server/dist/live-flight/coupled-screening.js');
+const {qualifyCoupledCandidates}=loadRuntimeFlightModule('coupled-screening');
 const {review}=require('../qualification/qualify-actual-flight.cjs');
 try{
  const args=process.argv.slice(2),split=args.indexOf('--validate');

@@ -1,6 +1,6 @@
 import type { FlightTelemetry, ServerStatus } from '@xplane/shared';
 import type { HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { displayValue, normalizedHeading } from '../../telemetry/format';
+import { displayValue, normalizedHeading } from '../../telemetry/common/format';
 
 const has = (x:number|null):x is number => x !== null && Number.isFinite(x);
 

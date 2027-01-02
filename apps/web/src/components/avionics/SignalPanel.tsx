@@ -1,7 +1,7 @@
 import { Network, Shield, Smartphone, Wifi } from 'lucide-react';
 import type { NativeArmError, ServerStatus } from '@xplane/shared';
-import { displayValue, percentDeflection } from '../../telemetry/format';
-import { controlTracking, signedPercent } from '../../telemetry/controlTracking';
+import { displayValue, percentDeflection } from '../../telemetry/common/format';
+import { controlTracking, signedPercent } from '../../telemetry/control/controlTracking';
 
 interface Props { connected: boolean; status: ServerStatus; }
 

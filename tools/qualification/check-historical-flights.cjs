@@ -1,8 +1,8 @@
 // Run after building and indexing any worldwide day. Uses the stored traces offline.
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { Catalog } = require('../../apps/server/dist/live-flight/catalog');
-const { reconstruct } = require('../../apps/server/dist/live-flight/trajectory');
+const { Catalog } = require('../../apps/server/dist/live-flight/traffic/catalog');
+const { reconstruct } = require('../../apps/server/dist/live-flight/traffic/trajectory');
 const folder = process.env.XMC_HISTORY_DIR || path.resolve(__dirname, '../../flight-history');
 const db = new DatabaseSync(path.join(folder, 'catalog.sqlite'), { readOnly: true });
 const cat = new Catalog(folder);

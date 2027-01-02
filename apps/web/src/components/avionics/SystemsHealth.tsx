@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Activity, AlertTriangle, Download, ShieldCheck } from 'lucide-react';
-import { pathDriven } from '../../telemetry/flightAnalytics';
+import { pathDriven } from '../../telemetry/analytics/flightAnalytics';
 import { EventWaterfall } from './SystemTopology';
 import type { ServerStatus } from '@xplane/shared';
 

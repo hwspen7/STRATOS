@@ -2,11 +2,11 @@
 import { useState } from 'react';
 import type { FlightTelemetry, ServerStatus } from '@xplane/shared';
 import { type HistoryPoint } from '../../hooks/useTelemetryHistory';
-import { picture, pathDriven } from '../../telemetry/flightAnalytics';
+import { picture, pathDriven } from '../../telemetry/analytics/flightAnalytics';
 import { AviationChart } from './AviationChart';
 import { SpatialMonitor } from './SpatialMonitor';
 import { B787PrimaryFlightDisplay } from '../mobile/B787PrimaryFlightDisplay';
-import '../../styles/professional-dashboard.css';
+import '../../styles/flight-deck/professional-dashboard.css';
 
 const finite=(v:number|null|undefined):v is number=>typeof v==='number'&&Number.isFinite(v);
 const read=(v:number|null|undefined,digits=0)=>finite(v)?v.toLocaleString('en-US',{maximumFractionDigits:digits}):'—';

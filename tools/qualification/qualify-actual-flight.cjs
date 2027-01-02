@@ -1,13 +1,14 @@
 'use strict';
+const {loadRuntimeFlightModule,resolveRuntimeFlightModule} = require('../common/runtime-flight-module.cjs');
 // This is an offline evidence review, not proof that a supplied JSON originated
 // from a real simulator. No simulator, replay, or flight execution is launched.
 const fs=require('node:fs');
-const defaultQualifier=()=>require('../../runtime/apps/server/dist/live-flight/landing-rollout-evidence.js').qualifyLandingReport;
+const defaultQualifier=()=>loadRuntimeFlightModule('landing-rollout-evidence').qualifyLandingReport;
 // Only a fresh local-data reviewer may supply changed-route terrain results.
 async function prepareTerrainReviews(reports,root,terrainRoot=process.env.XMC_TERRAIN_ROOT){
  const map=new WeakMap();
  if(!terrainRoot)return map;
- const {prepareRecoveryTerrainReviews}=require(require('node:path').resolve(root,'recovery-terrain-evidence.js'));
+ const {prepareRecoveryTerrainReviews}=require(resolveRuntimeFlightModule(root,'recovery-terrain-evidence'));
  for(const r of reports)if(r&&typeof r==='object')map.set(r,await prepareRecoveryTerrainReviews(r,terrainRoot));
  return map;
 }

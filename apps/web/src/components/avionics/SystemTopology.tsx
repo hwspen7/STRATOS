@@ -1,6 +1,6 @@
 import type { FlightTelemetry, ServerStatus } from '@xplane/shared';
-import { value } from '../../telemetry/flightAnalytics';
-import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/format';
+import { value } from '../../telemetry/analytics/flightAnalytics';
+import { EMPTY_FLIGHT_TELEMETRY } from '../../telemetry/common/format';
 
 const num = (n: number | null | undefined, unit = '', d = 1) =>
   `${value(n, d)}${typeof n === 'number' && Number.isFinite(n) ? unit : ''}`;

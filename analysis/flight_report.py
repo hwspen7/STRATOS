@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline XPlane Motion Controller debrief report.
+"""Offline STRATOS flight debrief report.
 
 Usage: python analysis/flight_report.py record.json --output report.pdf
 Requires matplotlib. Input is a user-exported xmc.flight-record.v1 archive.

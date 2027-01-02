@@ -1,4 +1,4 @@
-import { LiveSession } from '../live-flight/session';
+import { LiveSession } from '../live-flight/orchestration/session';
 import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { ControllerSession } from './controller-session';
 import { FlightPackageRecorder } from '../flight-recording/flight-package';
